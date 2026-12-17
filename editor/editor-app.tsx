@@ -668,13 +668,15 @@ export function EditorApp({
 					<ToolbarDivider />
 					<CopyButton
 						toolbar
-						label="Copy code"
-						icon={icons.code}
+						label="Export"
+						aria-label="Export code"
+						icon={icons.export}
 						onCopy={copyCode}
 					/>
 					<CopyButton
 						toolbar
-						label="Copy prompt"
+						label="Prompt"
+						aria-label="Copy prompt"
 						icon={icons.prompt}
 						onCopy={copyPrompt}
 					/>
@@ -688,7 +690,7 @@ export function EditorApp({
 						aria-haspopup="dialog"
 						onClick={openShortcuts}
 					>
-						{icons.help}
+						{icons.shortcuts}
 					</ToolbarButton>
 					<ToolbarButton
 						tooltip="Preview"

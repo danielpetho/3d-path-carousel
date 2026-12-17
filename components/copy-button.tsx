@@ -12,7 +12,7 @@ import {
 	CenterFocusIcon,
 	HelpCircleIcon,
 	PencilEdit02Icon,
-	SourceCodeIcon,
+	Share03Icon,
 	Tick02Icon,
 	ViewIcon,
 } from "@hugeicons/core-free-icons";
@@ -34,11 +34,11 @@ const icon = (svg: IconSvgElement, className = "size-4") => (
 	/>
 );
 export const icons = {
-	code: icon(SourceCodeIcon),
+	export: icon(Share03Icon),
 	prompt: icon(BubbleChatIcon),
 	edit: icon(PencilEdit02Icon),
 	preview: icon(ViewIcon),
-	help: icon(HelpCircleIcon, "size-4.5"),
+	shortcuts: icon(HelpCircleIcon, "size-4.5"),
 	reset: icon(CenterFocusIcon, "size-4.5"),
 	check: icon(Tick02Icon),
 };
@@ -82,9 +82,12 @@ export function CopyButton({
 				<span className={swap(copied)}>{icons.check}</span>
 			</span>
 			{toolbar ? (
-				// The hidden label holds the width, so the centered bar never shifts.
+				// The hidden labels hold the width, so the centered bar never shifts.
 				<span className="hidden justify-items-start sm:grid">
 					<span className="invisible col-start-1 row-start-1">{label}</span>
+					<span className="invisible col-start-1 row-start-1" aria-hidden="true">
+						Copied
+					</span>
 					<span className="col-start-1 row-start-1">{morph}</span>
 				</span>
 			) : (

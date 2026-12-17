@@ -44,7 +44,11 @@ export function ToolbarButton({
 				<Button
 					variant="ghost"
 					size={size}
-					className={cn("min-w-9 px-2 sm:px-2.5", className)}
+					className={cn(
+						// Gray icons on black; hover lifts to white, pressed and selected get a faint fill.
+						"min-w-9 px-2 text-neutral-400 hover:bg-white/8 hover:text-white active:bg-white/12 aria-expanded:bg-white/12 aria-expanded:text-white aria-pressed:bg-white/12 aria-pressed:text-white sm:px-2.5",
+						className,
+					)}
 				/>
 			}
 			aria-label={shortcut ? `${tooltip} (${shortcut})` : tooltip}
@@ -69,7 +73,7 @@ export function ToolbarButton({
 
 export function ToolbarDivider() {
 	return (
-		<ToolbarPrimitive.Separator className="mx-1 h-5 w-px shrink-0 bg-border" />
+		<ToolbarPrimitive.Separator className="mx-1 h-5 w-px shrink-0 bg-white/15" />
 	);
 }
 
@@ -90,7 +94,7 @@ export function Toolbar({
 			<TooltipProvider delay={300}>
 				<ToolbarPrimitive.Root
 					aria-label="Editor"
-					className="flex items-center gap-0.5 rounded-xl bg-background p-1 shadow-[0_0_0_0.5px_rgb(0_0_0/0.15),0_4px_16px_-4px_rgb(0_0_0/0.15)]"
+					className="flex items-center gap-0.5 rounded-xl bg-neutral-950 p-1 shadow-[0_4px_16px_-4px_rgb(0_0_0/0.3)]"
 				>
 					{TOOLS.map((item) => (
 						<ToolbarButton
@@ -98,7 +102,7 @@ export function Toolbar({
 							tooltip={item.label}
 							shortcut={item.key}
 							size="icon-lg"
-							className="px-0 sm:px-0 aria-pressed:bg-[#0d99ff] aria-pressed:text-white"
+							className="px-0 sm:px-0"
 							aria-pressed={tool === item.id}
 							onClick={() => onChange(item.id)}
 						>

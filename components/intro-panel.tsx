@@ -6,8 +6,13 @@ import { Button } from "@/components/ui/button";
 
 const line = (i: number) => ({ "--i": i }) as CSSProperties;
 
+// The two button looks here: solid black, or a black outline with a black label.
+const SOLID = "border-black bg-black text-white hover:bg-neutral-800";
+const OUTLINE = "border-black bg-transparent text-black hover:bg-black/5";
+
 /**
- * Left-hand title and actions, placed like the design-kata playlist block.
+ * Title and actions centered in the space under the carousel, which takes
+ * the top 60%. Only the buttons take the pointer, so cards can still be dragged.
  * `started` releases the staggered intro so it plays with the covers.
  */
 export function IntroPanel({
@@ -29,39 +34,50 @@ export function IntroPanel({
 			data-intro={started ? "started" : "waiting"}
 			data-hidden={hidden}
 			inert={hidden}
-			className="absolute bottom-[8vh] left-6 z-[2] w-[min(350px,calc(100vw-48px))] font-[family-name:var(--font-funnel)] text-base text-neutral-800 transition-[opacity,visibility] duration-200 data-[hidden=true]:invisible data-[hidden=true]:opacity-0 motion-reduce:transition-none min-[761px]:top-1/2 min-[761px]:bottom-auto min-[761px]:left-[7vw] min-[761px]:w-max min-[761px]:-translate-y-1/2 min-[761px]:text-lg"
+			className="pointer-events-none absolute inset-x-6 top-[80%] z-[2] flex flex-col -translate-y-1/2 items-center text-center font-[family-name:var(--font-funnel)] transition-[opacity,visibility] duration-200 data-[hidden=true]:invisible data-[hidden=true]:opacity-0 motion-reduce:transition-none"
 		>
-			<h1 className="path-intro mb-4 font-normal min-[761px]:mb-5" style={line(0)}>
+			<h1
+				className="path-intro text-xl font-medium tracking-tight text-neutral-950 min-[761px]:text-2xl"
+				style={line(0)}
+			>
 				3D Path Carousel
 			</h1>
-			<div className="flex flex-wrap gap-2">
+			<p
+				className="path-intro mt-2 max-w-[25rem] text-base leading-[1.2] text-balance text-neutral-500"
+				style={line(1)}
+			>
+				Draw a path in 3D and the cards follow it. Export the component, or copy a
+				prompt for your coding agent.
+			</p>
+			<div className="mt-6 flex flex-wrap justify-center gap-2 *:pointer-events-auto">
 				<CopyButton
-					className="path-intro"
-					style={line(1)}
-					label="Copy code"
-					icon={icons.code}
+					variant="default"
+					className={`path-intro ${SOLID}`}
+					style={line(2)}
+					label="Export"
+					aria-label="Export code"
+					icon={icons.export}
 					onCopy={onCopyCode}
 				/>
 				<CopyButton
-					className="path-intro"
-					style={line(2)}
-					label="Copy prompt"
+					variant="outline"
+					className={`path-intro ${OUTLINE}`}
+					style={line(3)}
+					label="Prompt"
+					aria-label="Copy prompt"
 					icon={icons.prompt}
 					onCopy={onCopyPrompt}
 				/>
 				<Button
-					variant="secondary"
+					variant="outline"
 					size="pill"
-					className="path-intro"
-					style={line(3)}
+					className={`path-intro ${OUTLINE}`}
+					style={line(4)}
 					onClick={onEdit}
 					aria-keyshortcuts="d"
 				>
 					{icons.edit}
 					Edit
-					<kbd className="ml-0.5 hidden font-sans text-xs text-neutral-400 [@media(hover:hover)]:inline">
-						D
-					</kbd>
 				</Button>
 			</div>
 		</section>
