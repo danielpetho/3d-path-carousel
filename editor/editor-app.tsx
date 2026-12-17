@@ -1,0 +1,717 @@
+"use client";
+
+import { Line } from "@react-three/drei";
+import { Canvas, useThree } from "@react-three/fiber";
+import { DialRoot, useDialKitController } from "dialkit";
+import {
+	type ComponentProps,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
+import { CopyButton, icons } from "@/components/copy-button";
+import { IntroPanel } from "@/components/intro-panel";
+import { ShortcutsDialog } from "@/components/shortcuts-dialog";
+import {
+	type Tool,
+	Toolbar,
+	ToolbarButton,
+	ToolbarDivider,
+} from "@/components/toolbar";
+import { useDemoImages } from "@/lib/use-demo-images";
+import {
+	CarouselScene,
+	FitCamera,
+	type PathCarouselOptions,
+	type PathSamples,
+	samplePath,
+} from "@/path-carousel/path-carousel";
+import { CarouselCamera, PRESENTATION_CAMERA } from "./camera";
+import { PresentationCameraMarker } from "./camera-marker";
+import type { Vector3 } from "three";
+import { PathEditor } from "./editor";
+import type { PenEnd } from "./pen-tool";
+import { exportCode, exportPrompt, settingsToOptions } from "./export-code";
+import {
+	type BezierPoint,
+	buildPath,
+	clonePoints,
+	initialPoints,
+	type Selection,
+	splitSegment,
+} from "./path";
+import {
+	DEFAULT_SETTINGS,
+	decodeProject,
+	encodeProject,
+	projectSettings,
+	STORAGE_KEY,
+	type Settings,
+} from "./persistence";
+
+/** Narrow screens pull the camera back so the path stays in view. */
+function FitZoom() {
+	const { camera, size } = useThree();
+	useEffect(() => {
+		camera.zoom = Math.min(1, size.width / size.height / 1.35);
+		camera.updateProjectionMatrix();
+	}, [camera, size.width, size.height]);
+	return null;
+}
+
+type EditorSceneProps = {
+	debug: boolean;
+	samples: PathSamples;
+	images: string[];
+	options: PathCarouselOptions;
+	showPath: boolean;
+	showCards: boolean;
+	introKey: number;
+	resetKey: number;
+	tool: Tool;
+	onIntroStart: () => void;
+	editor: ComponentProps<typeof PathEditor>;
+};
+
+function EditorScene(props: EditorSceneProps) {
+	const cameraTransition = useRef(false);
+	return (
+		<>
+			<FitZoom />
+			<CarouselScene
+				samples={props.samples}
+				images={props.images}
+				options={props.options}
+				paused={props.debug}
+				interactive={!props.debug}
+				showCards={props.showCards}
+				introKey={props.introKey}
+				onIntroStart={props.onIntroStart}
+			/>
+			{(props.showPath || props.debug) && (
+				<Line
+					points={props.samples.points}
+					color="#a3a3a3"
+					fog
+					lineWidth={1}
+				/>
+			)}
+			{props.debug && <PathEditor {...props.editor} />}
+			<PresentationCameraMarker
+				enabled={props.debug}
+				transitioning={cameraTransition}
+			/>
+			<CarouselCamera
+				debug={props.debug}
+				transitioning={cameraTransition}
+				tool={props.tool}
+				resetKey={props.resetKey}
+			/>
+		</>
+	);
+}
+
+// Fog and glass live in DialKit folders; projects store them as flat settings.
+const NESTED_SETTINGS: Partial<Record<keyof Settings, string>> = {
+	fog: "fog.enabled",
+	fogColor: "fog.color",
+	fogNear: "fog.near",
+	fogFar: "fog.far",
+	glass: "glass.enabled",
+	glassBlur: "glass.frost",
+	glassEdge: "glass.edge",
+	glassFade: "glass.fade",
+	glassSheen: "glass.sheen",
+	hoverEnabled: "hover.enabled",
+	hoverLift: "hover.lift",
+	hoverDuration: "hover.duration",
+	hoverSpeed: "hover.speed",
+};
+function dialSettings(values: Record<string, unknown>) {
+	const flat = { ...values };
+	for (const [key, path] of Object.entries(NESTED_SETTINGS)) {
+		const [group, field] = path.split(".");
+		const folder = values[group];
+		flat[key] =
+			folder && typeof folder === "object"
+				? (folder as Record<string, unknown>)[field]
+				: undefined;
+	}
+	return projectSettings(flat);
+}
+
+export function EditorApp({
+	prompt,
+	source,
+}: {
+	/** The recreate prompt; the current path is appended when copied. */
+	prompt: string;
+	/** path-carousel.tsx; copied code is this plus the current path. */
+	source: string;
+}) {
+	const [points, setPoints] = useState<BezierPoint[]>(() => initialPoints());
+	// Point drags update at most once per frame.
+	const queuedPoints = useRef<BezierPoint[] | null>(null);
+	const pointFrame = useRef<number | null>(null);
+	const flushPoints = useCallback(() => {
+		if (pointFrame.current !== null) cancelAnimationFrame(pointFrame.current);
+		pointFrame.current = null;
+		const next = queuedPoints.current;
+		queuedPoints.current = null;
+		if (next) setPoints(next);
+	}, []);
+	const updatePoints = useCallback(
+		(next: BezierPoint[]) => {
+			queuedPoints.current = next;
+			if (pointFrame.current === null)
+				pointFrame.current = requestAnimationFrame(flushPoints);
+		},
+		[flushPoints],
+	);
+	useEffect(
+		() => () => {
+			if (pointFrame.current !== null) cancelAnimationFrame(pointFrame.current);
+		},
+		[],
+	);
+
+	const [selections, setSelections] = useState<Selection[]>([]);
+	const selection = selections.at(-1) ?? null;
+	const setSelection = (next: Selection | null) =>
+		setSelections(next ? [next] : []);
+	const onBoxSelect = (hits: Selection[], toggle: boolean) =>
+		setSelections((current) => {
+			const result = [...current];
+			for (const hit of hits) {
+				const index = result.findIndex(
+					(s) => s.index === hit.index && s.part === hit.part,
+				);
+				if (index < 0) result.push(hit);
+				else if (toggle) result.splice(index, 1);
+			}
+			return result;
+		});
+	// Undo restores the points and whether the path was closed.
+	const history = useRef<{ points: BezierPoint[]; loop: boolean }[]>([]);
+	const seed = useRef(0);
+	const importInput = useRef<HTMLInputElement>(null);
+	const [restored, setRestored] = useState(false);
+	const [message, setMessage] = useState("");
+	const [introKey, setIntroKey] = useState(0);
+	const [resetKey, setResetKey] = useState(0);
+	const resetView = () => setResetKey((key) => key + 1);
+	const [introStarted, setIntroStarted] = useState(false);
+	const images = useDemoImages();
+
+	const remember = () => {
+		history.current.push({ points: clonePoints(points), loop: dial.values.loop });
+		if (history.current.length > 80) history.current.shift();
+	};
+	const undo = () => {
+		if (pointFrame.current !== null) cancelAnimationFrame(pointFrame.current);
+		pointFrame.current = null;
+		queuedPoints.current = null;
+		const previous = history.current.pop();
+		if (previous) {
+			setPoints(previous.points);
+			if (previous.loop !== dial.values.loop) dial.setValue("loop", previous.loop);
+			setSelection(null);
+		}
+	};
+	const insert = (index: number, t: number) => {
+		remember();
+		setPoints(splitSegment(points, index, t));
+		setSelection({ index: index + 1, part: "anchor" });
+	};
+	const [tool, setTool] = useState<Tool>("move");
+	// Tracked by hand: CSS :active can stay stuck after OrbitControls captures the pointer.
+	const [grabbing, setGrabbing] = useState(false);
+	useEffect(() => {
+		if (!grabbing) return;
+		const release = () => setGrabbing(false);
+		window.addEventListener("pointerup", release);
+		window.addEventListener("pointercancel", release);
+		return () => {
+			window.removeEventListener("pointerup", release);
+			window.removeEventListener("pointercancel", release);
+		};
+	}, [grabbing]);
+	// Holding Space borrows the hand tool, like Figma.
+	const spaceHeld = useRef<Tool | null>(null);
+	const penAdd = (end: PenEnd, anchor: Vector3) => {
+		remember();
+		const point = {
+			anchor: anchor.clone(),
+			incoming: anchor.clone(),
+			outgoing: anchor.clone(),
+		};
+		const current = clonePoints(points);
+		// The open end's hidden handle is dropped (a straight start), unless the pen
+		// just pulled it out, which shapes the new segment as in Figma.
+		const edge = end === "end" ? current[current.length - 1] : current[0];
+		const hidden = edge[end === "end" ? "outgoing" : "incoming"];
+		if (!pulledHandle.current?.equals(hidden)) hidden.copy(edge.anchor);
+		pulledHandle.current = null;
+		const next = end === "end" ? [...current, point] : [point, ...current];
+		setPoints(next);
+		setSelection({ index: end === "end" ? next.length - 1 : 0, part: "anchor" });
+	};
+	const pulledHandle = useRef<Vector3 | null>(null);
+	const penPull = (end: PenEnd, anchor: Vector3, handle: Vector3) => {
+		pulledHandle.current = handle.clone();
+		setPoints((current) => {
+			const next = clonePoints(current);
+			const p = end === "end" ? next[next.length - 1] : next[0];
+			// The drag points along the drawing direction, which runs backwards at the start.
+			const ahead = handle.clone();
+			const behind = anchor.clone().multiplyScalar(2).sub(handle);
+			p.outgoing.copy(end === "end" ? ahead : behind);
+			p.incoming.copy(end === "end" ? behind : ahead);
+			return next;
+		});
+	};
+	const closePath = () => {
+		remember();
+		dial.setValue("loop", true);
+		setTool("move");
+	};
+	const [shortcutsOpen, setShortcutsOpen] = useState(false);
+	const openShortcuts = () => setShortcutsOpen(true);
+	const remove = () => {
+		if (!selection) return;
+		const indices = new Set(selections.map((s) => s.index));
+		if (points.length - indices.size < (dial.values.loop ? 3 : 2)) return;
+		remember();
+		setPoints(points.filter((_, index) => !indices.has(index)));
+		setSelection(null);
+	};
+	const applySettings = (settings: Settings) => {
+		for (const key of Object.keys(settings) as (keyof Settings)[])
+			dial.setValue(NESTED_SETTINGS[key] ?? key, settings[key]);
+	};
+	const exportProject = () => {
+		const url = URL.createObjectURL(
+			new Blob([encodeProject(points, dialSettings(dial.values))], {
+				type: "application/json",
+			}),
+		);
+		const link = document.createElement("a");
+		link.href = url;
+		link.download = "3d-path-carousel.json";
+		link.click();
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+	};
+	const copyText = async (text: string) => {
+		try {
+			await navigator.clipboard.writeText(text);
+			setMessage("");
+			return true;
+		} catch {
+			setMessage("Could not copy. Your browser blocked clipboard access.");
+			return false;
+		}
+	};
+	const copyCode = () =>
+		copyText(exportCode(points, dialSettings(dial.values), source));
+	const copyPrompt = () =>
+		copyText(exportPrompt(prompt, points, dialSettings(dial.values)));
+
+	const dial = useDialKitController(
+		"3D Path Carousel",
+		{
+			debug: false,
+			playing: DEFAULT_SETTINGS.playing,
+			speed: [DEFAULT_SETTINGS.speed, -4, 4, 0.1],
+			count: [DEFAULT_SETTINGS.count, 1, 300, 1],
+			size: [DEFAULT_SETTINGS.size, 0.2, 2, 0.05],
+			rotation: [DEFAULT_SETTINGS.rotation, -180, 180, 1],
+			imageDepth: [DEFAULT_SETTINGS.imageDepth, 0, 0.3, 0.005],
+			roundness: [DEFAULT_SETTINGS.roundness, 0, 0.45, 0.01],
+			carouselDrag: DEFAULT_SETTINGS.carouselDrag,
+			followCurve: DEFAULT_SETTINGS.followCurve,
+			hover: {
+				enabled: DEFAULT_SETTINGS.hoverEnabled,
+				lift: [DEFAULT_SETTINGS.hoverLift, 0, 2, 0.05],
+				duration: [DEFAULT_SETTINGS.hoverDuration, 0.05, 1.5, 0.05],
+				speed: [DEFAULT_SETTINGS.hoverSpeed, 0, 1, 0.05],
+			},
+			glass: {
+				enabled: DEFAULT_SETTINGS.glass,
+				frost: [DEFAULT_SETTINGS.glassBlur, 0, 7, 0.1],
+				edge: [DEFAULT_SETTINGS.glassEdge, 0, 0.5, 0.01],
+				fade: [DEFAULT_SETTINGS.glassFade, 0, 1, 0.01],
+				sheen: [DEFAULT_SETTINGS.glassSheen, 0, 1, 0.01],
+			},
+			fog: {
+				enabled: DEFAULT_SETTINGS.fog,
+				color: { type: "color", default: DEFAULT_SETTINGS.fogColor },
+				near: [DEFAULT_SETTINGS.fogNear, 0, 300, 1],
+				far: [DEFAULT_SETTINGS.fogFar, 1, 400, 1],
+			},
+			showPath: DEFAULT_SETTINGS.showPath,
+			showImages: DEFAULT_SETTINGS.showImages,
+			loop: DEFAULT_SETTINGS.loop,
+			linkedHandles: DEFAULT_SETTINGS.linkedHandles,
+			snap: DEFAULT_SETTINGS.snap,
+			copyCode: { type: "action", label: "Copy code" },
+			deletePoint: { type: "action", label: "Delete selected point" },
+			undo: { type: "action", label: "Undo" },
+			shuffle: { type: "action", label: "Shuffle path" },
+			replayIntro: { type: "action", label: "Replay intro" },
+			export: { type: "action", label: "Export JSON" },
+			import: { type: "action", label: "Import JSON" },
+		},
+		{
+			onAction: (action) => {
+				if (action === "copyCode")
+					void copyCode();
+				if (action === "shuffle") {
+					remember();
+					setPoints(initialPoints(++seed.current));
+					setSelection(null);
+				}
+				if (action === "deletePoint") remove();
+				if (action === "undo") undo();
+				if (action === "replayIntro") {
+					setIntroStarted(false);
+					setIntroKey((key) => key + 1);
+				}
+				if (action === "export") exportProject();
+				if (action === "import") importInput.current?.click();
+			},
+		},
+	);
+
+	// Restore the last session's project; the page always opens in preview.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs once after mount.
+	useEffect(() => {
+		try {
+			const saved = localStorage.getItem(STORAGE_KEY);
+			if (saved) {
+				const project = decodeProject(saved);
+				setPoints(project.points);
+				applySettings({ ...project.settings, debug: false });
+			}
+		} catch {
+			setMessage(
+				"Saved project could not be loaded. Import a JSON backup to recover it.",
+			);
+		}
+		setRestored(true);
+	}, []);
+	const settings = dialSettings(dial.values);
+	const serializedProject = encodeProject(points, settings);
+	useEffect(() => {
+		if (!restored) return;
+		const save = () => {
+			try {
+				localStorage.setItem(STORAGE_KEY, serializedProject);
+			} catch {
+				setMessage(
+					"Could not save in this browser. Export JSON to keep a backup.",
+				);
+			}
+		};
+		const timeout = window.setTimeout(save, 250);
+		window.addEventListener("pagehide", save);
+		return () => {
+			window.clearTimeout(timeout);
+			window.removeEventListener("pagehide", save);
+		};
+	}, [restored, serializedProject]);
+
+	const samples = useMemo(
+		() => samplePath(buildPath(points, dial.values.loop)),
+		[points, dial.values.loop],
+	);
+	const options = settingsToOptions(settings);
+	const debug = dial.values.debug;
+	// The pen continues from the first point when it is selected, else from the last.
+	const penEnd: PenEnd =
+		!dial.values.loop && selection?.index === 0 && points.length > 1
+			? "start"
+			: "end";
+
+	useEffect(() => {
+		const onKeyDown = (event: KeyboardEvent) => {
+			const target = event.target;
+			if (
+				target instanceof HTMLElement &&
+				(target.matches("input, textarea, select") || target.isContentEditable)
+			)
+				return;
+			if (shortcutsOpen) return;
+			if (debug && event.code === "Space" && !event.repeat) {
+				event.preventDefault();
+				if (spaceHeld.current === null && tool !== "hand") {
+					spaceHeld.current = tool;
+					setTool("hand");
+				}
+				return;
+			}
+			if (debug && event.key === "?") {
+				event.preventDefault();
+				openShortcuts();
+				return;
+			}
+			if (
+				event.key.toLowerCase() === "d" &&
+				!event.metaKey &&
+				!event.ctrlKey &&
+				!event.altKey
+			) {
+				event.preventDefault();
+				event.stopPropagation();
+				dial.setValue("debug", !debug);
+				return;
+			}
+			if (!debug) return;
+			if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "a") {
+				event.preventDefault();
+				setSelections(
+					points.flatMap((_, index) =>
+						(["anchor", "incoming", "outgoing"] as const)
+							.filter(
+								(part) =>
+									dial.values.loop ||
+									((part !== "incoming" || index > 0) &&
+										(part !== "outgoing" || index < points.length - 1)),
+							)
+							.map((part) => ({ index, part })),
+					),
+				);
+				return;
+			}
+			if (
+				(event.metaKey || event.ctrlKey) &&
+				event.key.toLowerCase() === "z" &&
+				!event.shiftKey
+			) {
+				event.preventDefault();
+				undo();
+			} else if (event.key === "Delete" || event.key === "Backspace") {
+				event.preventDefault();
+				remove();
+			} else if (
+				!event.metaKey &&
+				!event.ctrlKey &&
+				!event.altKey &&
+				["v", "h", "p"].includes(event.key.toLowerCase())
+			) {
+				event.preventDefault();
+				spaceHeld.current = null;
+				setTool(
+					({ v: "move", h: "hand", p: "pen" } as const)[
+						event.key.toLowerCase() as "v" | "h" | "p"
+					],
+				);
+			} else if (
+				event.key.toLowerCase() === "r" &&
+				!event.metaKey &&
+				!event.ctrlKey &&
+				!event.altKey
+			) {
+				event.preventDefault();
+				resetView();
+			} else if (
+				tool === "pen" &&
+				(event.key === "Escape" || event.key === "Enter")
+			) {
+				// Finish the path, like Figma.
+				setTool("move");
+			} else if (event.key === "Escape") setSelection(null);
+		};
+		const onKeyUp = (event: KeyboardEvent) => {
+			if (event.code !== "Space" || spaceHeld.current === null) return;
+			setTool(spaceHeld.current);
+			spaceHeld.current = null;
+		};
+		window.addEventListener("keydown", onKeyDown, { capture: true });
+		window.addEventListener("keyup", onKeyUp);
+		return () => {
+			window.removeEventListener("keydown", onKeyDown, { capture: true });
+			window.removeEventListener("keyup", onKeyUp);
+		};
+	});
+
+	const editor: ComponentProps<typeof PathEditor> = {
+		points,
+		selection,
+		selections,
+		onBoxSelect,
+		onSelect: setSelection,
+		onChange: updatePoints,
+		onDragStart: remember,
+		onDragEnd: flushPoints,
+		tool,
+		pen: {
+			end: penEnd,
+			pulled: (() => {
+				const edge = penEnd === "end" ? points[points.length - 1] : points[0];
+				const hidden = penEnd === "end" ? edge?.outgoing : edge?.incoming;
+				return !!hidden && !!pulledHandle.current?.equals(hidden);
+			})(),
+			onInsert: insert,
+			onAdd: penAdd,
+			onPull: penPull,
+			onPullEnd: flushPoints,
+			onClose: closePath,
+		},
+		linked: dial.values.linkedHandles,
+		snap: dial.values.snap,
+		loop: dial.values.loop,
+	};
+
+	return (
+		<main className="relative h-dvh overflow-hidden overscroll-none bg-white font-satoshi">
+			<input
+				ref={importInput}
+				type="file"
+				accept=".json,application/json"
+				hidden
+				onChange={async (event) => {
+					const file = event.target.files?.[0];
+					event.target.value = "";
+					if (!file) return;
+					try {
+						const project = decodeProject(await file.text());
+						remember();
+						setPoints(project.points);
+						applySettings({ ...project.settings, debug });
+						setSelection(null);
+						setMessage("");
+					} catch (error) {
+						setMessage(
+							error instanceof Error
+								? error.message
+								: "Could not import this project.",
+						);
+					}
+				}}
+			/>
+			{debug && (
+				<DialRoot position="top-right" defaultOpen={false} productionEnabled />
+			)}
+			<div
+				data-hand={debug && tool === "hand" ? (grabbing ? "grabbing" : "grab") : undefined}
+				onPointerDown={(event) => {
+					if (event.button === 0) setGrabbing(true);
+				}}
+				className="h-dvh w-full touch-none data-[hand=grab]:cursor-grab data-[hand=grabbing]:cursor-grabbing"
+				aria-label="3D path carousel. Press D to edit the path."
+			>
+				{restored && (
+					<Canvas
+						onPointerMissed={() => setSelection(null)}
+						// The page opens in preview; CarouselCamera flies to the editor view on D.
+						camera={{ position: PRESENTATION_CAMERA, fov: 44 }}
+						dpr={[1, 2]}
+						gl={{ antialias: true }}
+						fallback={<p className="p-8">This editor needs WebGL.</p>}
+					>
+						<EditorScene
+							debug={debug}
+							samples={samples}
+							images={images}
+							options={options}
+							showPath={dial.values.showPath}
+							showCards={!debug || dial.values.showImages}
+							introKey={introKey}
+							resetKey={resetKey}
+							tool={tool}
+							onIntroStart={() => setIntroStarted(true)}
+							editor={editor}
+						/>
+					</Canvas>
+				)}
+			</div>
+			{restored && (
+				<aside
+					className="absolute top-3 left-3 z-[2] h-28 w-45 min-w-45 resize overflow-hidden rounded-xl border-[0.5px] border-neutral-300 bg-white transition-[opacity,visibility] duration-200 data-[active=false]:pointer-events-none data-[active=false]:invisible data-[active=false]:opacity-0 motion-reduce:transition-none sm:top-5 sm:left-5 sm:h-[clamp(140px,17.5vw,225px)] sm:w-[clamp(220px,28vw,360px)]"
+					data-active={debug}
+					aria-hidden={!debug}
+					inert={!debug}
+					aria-label="Live preview from the presentation camera"
+				>
+					<Canvas
+						frameloop={debug ? "always" : "demand"}
+						camera={{ position: PRESENTATION_CAMERA, fov: 44 }}
+						dpr={[1, 1.5]}
+						gl={{ antialias: true }}
+					>
+						<FitCamera target={[0, 0, 0]} />
+						<CarouselScene
+							samples={samples}
+							images={images}
+							options={options}
+							skipIntro
+						/>
+					</Canvas>
+				</aside>
+			)}
+			<IntroPanel
+				key={introKey}
+				started={introStarted}
+				hidden={debug}
+				onCopyCode={copyCode}
+				onCopyPrompt={copyPrompt}
+				onEdit={() => dial.setValue("debug", true)}
+			/>
+			<footer
+				data-active={debug}
+				inert={!debug}
+				className="absolute bottom-3 left-1/2 z-[3] -translate-x-1/2 font-[family-name:var(--font-funnel)] transition-[opacity,visibility] duration-200 data-[active=false]:invisible data-[active=false]:opacity-0 motion-reduce:transition-none sm:bottom-5"
+			>
+				<Toolbar tool={tool} onChange={setTool} active={debug}>
+					<ToolbarDivider />
+					<CopyButton
+						toolbar
+						label="Copy code"
+						icon={icons.code}
+						onCopy={copyCode}
+					/>
+					<CopyButton
+						toolbar
+						label="Copy prompt"
+						icon={icons.prompt}
+						onCopy={copyPrompt}
+					/>
+					<ToolbarDivider />
+					<ToolbarButton tooltip="Reset view" shortcut="R" onClick={resetView}>
+						{icons.reset}
+					</ToolbarButton>
+					<ToolbarButton
+						tooltip="Keyboard shortcuts"
+						shortcut="?"
+						aria-haspopup="dialog"
+						onClick={openShortcuts}
+					>
+						{icons.help}
+					</ToolbarButton>
+					<ToolbarButton
+						tooltip="Preview"
+						shortcut="D"
+						onClick={() => dial.setValue("debug", false)}
+					>
+						{icons.preview}
+						<span className="hidden sm:inline">Preview</span>
+					</ToolbarButton>
+				</Toolbar>
+			</footer>
+			<ShortcutsDialog
+				open={shortcutsOpen}
+				onOpenChange={setShortcutsOpen}
+			/>
+			{message && (
+				<p
+					role="status"
+					className="absolute top-3 left-1/2 z-[4] w-max max-w-[calc(100vw-24px)] -translate-x-1/2 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-xs text-neutral-600"
+				>
+					{message}
+				</p>
+			)}
+		</main>
+	);
+}

@@ -1,0 +1,38 @@
+import "./globals.css";
+import type { Metadata } from "next";
+import { Funnel_Sans } from "next/font/google";
+import { SITE_URL } from "@/lib/site";
+
+const title = "3D Path Carousel";
+const description =
+	"Image cards that travel along a 3D path, with frosted glass edges and fog. Design your path in the editor, then copy the code or the prompt.";
+
+export const metadata: Metadata = {
+	metadataBase: new URL(SITE_URL),
+	title: { default: title, template: `%s | ${title}` },
+	description,
+	authors: [{ name: "Daniel Petho", url: "https://x.com/nonzeroexitcode" }],
+	creator: "Daniel Petho",
+	alternates: {
+		canonical: "/",
+		types: { "text/plain": [{ url: "/llms.txt", title: "LLMs index" }] },
+	},
+	openGraph: { type: "website", url: "/", siteName: title, title, description },
+	twitter: { card: "summary_large_image", title, description, creator: "@danielpetho" },
+};
+
+const funnelSans = Funnel_Sans({
+	subsets: ["latin"],
+	weight: ["400", "500"],
+	variable: "--font-funnel",
+});
+
+export default function RootLayout({
+	children,
+}: Readonly<{ children: React.ReactNode }>) {
+	return (
+		<html lang="en">
+			<body className={`${funnelSans.variable} font-overused-grotesk antialiased`}>{children}</body>
+		</html>
+	);
+}
