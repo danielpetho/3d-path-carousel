@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import { CopyButton, icons } from "./copy-button";
 import { Button } from "@/components/ui/button";
+import { NO_EDITOR_HIDDEN } from "@/lib/use-editor-allowed";
 
 const line = (i: number) => ({ "--i": i }) as CSSProperties;
 
@@ -71,7 +72,8 @@ export function IntroPanel({
 				<Button
 					variant="outline"
 					size="pill"
-					className={`path-intro ${OUTLINE}`}
+					// No editor on phones.
+					className={`path-intro ${OUTLINE} ${NO_EDITOR_HIDDEN}`}
 					style={line(4)}
 					onClick={onEdit}
 					aria-keyshortcuts="d"

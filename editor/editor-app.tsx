@@ -29,6 +29,7 @@ import {
 	ToolbarDivider,
 } from "@/components/toolbar";
 import { useDemoImages } from "@/lib/use-demo-images";
+import { useEditorAllowed } from "@/lib/use-editor-allowed";
 import {
 	CarouselScene,
 	FitCamera,
@@ -533,6 +534,11 @@ export function EditorApp({
 		[optionsKey],
 	);
 	const debug = dial.values.debug;
+	// Phones get the carousel only; shrinking to phone size leaves the editor.
+	const editorAllowed = useEditorAllowed();
+	useEffect(() => {
+		if (!editorAllowed && dial.values.debug) dial.setValue("debug", false);
+	}, [editorAllowed, dial]);
 	// Leaving the editor closes the toolbar panel, so it opens collapsed next time.
 	useEffect(() => {
 		if (!debug) setPanel(null);
@@ -577,6 +583,7 @@ export function EditorApp({
 					return;
 				}
 				event.stopPropagation();
+				if (!editorAllowed && !debug) return;
 				dial.setValue("debug", !debug);
 				return;
 			}
@@ -682,7 +689,9 @@ export function EditorApp({
 	const stableCopyCode = useStableCallback(copyCode);
 	const stableCopyPrompt = useStableCallback(copyPrompt);
 	const stableResetPath = useStableCallback(resetPath);
-	const openEditor = useStableCallback(() => dial.setValue("debug", true));
+	const openEditor = useStableCallback(() => {
+		if (editorAllowed) dial.setValue("debug", true);
+	});
 	const changeSetting: SettingChange = useStableCallback<
 		[keyof CarouselSettings, CarouselSettings[keyof CarouselSettings]],
 		void
