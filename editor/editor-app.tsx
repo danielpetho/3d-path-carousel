@@ -152,7 +152,7 @@ const EditorToolbar = memo(function EditorToolbar({
 				<ToolbarButton
 					aria-keyshortcuts="d"
 					onClick={onDone}
-					className="ml-0.5 rounded-lg bg-neutral-700 px-3 text-white hover:bg-neutral-600 hover:text-white active:bg-neutral-500 sm:px-3"
+					className="ml-0.5 rounded-[8px] bg-[#464343] px-3 text-[#f4f4f4] hover:bg-[#524f4f] hover:text-[#f4f4f4] active:bg-[#5e5b5b] sm:px-3"
 				>
 					Done
 				</ToolbarButton>
@@ -789,7 +789,7 @@ export function EditorApp({
 			</div>
 			{restored && (
 				<aside
-					className="absolute top-3 left-3 z-[2] h-28 w-45 min-w-45 resize overflow-hidden rounded-xl border-[0.5px] border-neutral-300 bg-white transition-[opacity,visibility] duration-200 data-[active=false]:pointer-events-none data-[active=false]:invisible data-[active=false]:opacity-0 motion-reduce:transition-none sm:top-5 sm:left-5 sm:h-[clamp(140px,17.5vw,225px)] sm:w-[clamp(220px,28vw,360px)]"
+					className="absolute top-3 left-3 z-[2] h-28 w-45 min-w-45 resize overflow-hidden rounded-xl border-[0.5px] border-[#d9d9d9] bg-white transition-[opacity,visibility] duration-200 data-[active=false]:pointer-events-none data-[active=false]:invisible data-[active=false]:opacity-0 motion-reduce:transition-none sm:top-5 sm:left-5 sm:h-[clamp(140px,17.5vw,225px)] sm:w-[clamp(220px,28vw,360px)]"
 					data-active={debug}
 					aria-hidden={!debug}
 					inert={!debug}

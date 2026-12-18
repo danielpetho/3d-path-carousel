@@ -1,5 +1,5 @@
 import { promptSource } from "@/lib/sources";
-import { GITHUB_URL, SITE_URL } from "@/lib/site";
+import { AUTHOR_URL, GITHUB_URL, SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-static";
 
@@ -12,11 +12,12 @@ export function GET() {
 - Path editor (dev only, one URL per line): ${SITE_URL}/path-carousel-editor
 - Path editor: ${SITE_URL} (press D)
 - Repository: ${GITHUB_URL}
+- Built by Daniel Petho: ${AUTHOR_URL}
 
 ## Prompt
 
 ${promptSource()}`;
 	return new Response(body, {
-		headers: { "Content-Type": "text/plain; charset=utf-8" },
+		headers: { "Content-Type": "text/markdown; charset=utf-8" },
 	});
 }

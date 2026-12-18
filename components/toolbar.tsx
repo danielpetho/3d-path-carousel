@@ -59,8 +59,9 @@ export function ToolbarButton({
 					variant="ghost"
 					size={size}
 					className={cn(
-						// Gray icons on black; hover lifts to white, pressed and selected get a faint fill.
-						"min-w-8 px-2 text-neutral-400 [&_svg]:size-4 hover:bg-white/8 hover:text-white active:bg-white/12 aria-expanded:bg-white/12 aria-expanded:text-white aria-pressed:bg-white/12 aria-pressed:text-white sm:px-2.5",
+						// Gray icons on near-black; hover lifts them, pressed and selected get a gray fill.
+						// Bar corners (11px) minus its padding (3px), so the corners stay concentric.
+						"min-w-8 rounded-[8px] px-2 text-[#888] [&_svg]:size-4 hover:bg-white/6 hover:text-[#f4f4f4] active:bg-[#373636] aria-expanded:bg-[#373636] aria-expanded:text-[#f4f4f4] aria-pressed:bg-[#373636] aria-pressed:text-[#f4f4f4] sm:px-2.5",
 						className,
 					)}
 				/>
@@ -87,7 +88,7 @@ export function ToolbarButton({
 
 export function ToolbarDivider() {
 	return (
-		<ToolbarPrimitive.Separator className="mx-1 h-5 w-px shrink-0 bg-white/15" />
+		<ToolbarPrimitive.Separator className="mx-1 h-5 w-px shrink-0 bg-white/10" />
 	);
 }
 
@@ -135,8 +136,8 @@ export function Toolbar({
 		const left = start.current;
 		const right = finish.current;
 		if (!left || !right) return;
-		// Padding (p-1) on both sides plus the gap between the groups.
-		const measure = () => setRowWidth(left.offsetWidth + right.offsetWidth + 10);
+		// Padding (3px) on both sides plus the gap (2px) between the groups.
+		const measure = () => setRowWidth(left.offsetWidth + right.offsetWidth + 8);
 		const observer = new ResizeObserver(measure);
 		observer.observe(left);
 		observer.observe(right);
@@ -182,7 +183,7 @@ export function Toolbar({
 							? { width: panelOpen ? panelWidth : `${rowWidth}px` }
 							: undefined
 					}
-					className="overflow-hidden rounded-[11px] bg-neutral-950 shadow-[0_4px_16px_-4px_rgb(0_0_0/0.3)] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+					className="overflow-hidden rounded-[11px] bg-[#1c1c1c] shadow-[0_4px_16px_-4px_rgb(0_0_0/0.3)] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
 				>
 					{panels.length > 0 && (
 						// Always at the open width and centered, so it is revealed, not reflowed, as the bar widens.
@@ -195,14 +196,14 @@ export function Toolbar({
 						>
 							<div ref={content} className="relative">
 								{/* Stays put while panels crossfade beneath it. */}
-								<div className="flex h-9 items-center justify-end px-1 pt-1">
+								<div className="flex h-[35px] items-center justify-end px-[3px] pt-[3px]">
 									<Button
 										variant="ghost"
 										size="icon"
 										aria-label="Close panel"
 										tabIndex={panelOpen ? 0 : -1}
 										onClick={onPanelClose}
-										className="size-8 rounded-lg text-neutral-400 hover:bg-white/8 hover:text-white active:bg-white/12"
+										className="size-8 rounded-[8px] text-[#888] hover:bg-white/6 hover:text-[#f4f4f4] active:bg-[#373636]"
 									>
 										<HugeiconsIcon
 											icon={Cancel01Icon}
@@ -224,19 +225,19 @@ export function Toolbar({
 											data-current={current}
 											data-visible={visible}
 											// The current panel sets the height; the others sit on top of it while they fade.
-											className="max-h-[min(60dvh,440px)] translate-y-1 scale-[0.98] overflow-y-auto overscroll-contain px-3 pt-0.5 pb-3 opacity-0 blur-[4px] transition-[opacity,filter,translate,scale] duration-200 ease-out [scrollbar-color:rgb(255_255_255/0.15)_transparent] [scrollbar-width:thin] data-[current=false]:absolute data-[current=false]:inset-x-0 data-[current=false]:top-9 data-[visible=true]:translate-y-0 data-[visible=true]:scale-100 data-[visible=true]:opacity-100 data-[visible=true]:blur-none data-[visible=true]:delay-75 motion-reduce:transition-none"
+											className="max-h-[min(60dvh,440px)] translate-y-1 scale-[0.98] overflow-y-auto overscroll-contain px-3 pt-0.5 pb-3 opacity-0 blur-[4px] transition-[opacity,filter,translate,scale] duration-200 ease-out [scrollbar-color:rgb(255_255_255/0.15)_transparent] [scrollbar-width:thin] data-[current=false]:absolute data-[current=false]:inset-x-0 data-[current=false]:top-[35px] data-[visible=true]:translate-y-0 data-[visible=true]:scale-100 data-[visible=true]:opacity-100 data-[visible=true]:blur-none data-[visible=true]:delay-75 motion-reduce:transition-none"
 										>
 											{panel.content}
 										</div>
 									);
 								})}
-								<div className="mx-2 h-px bg-white/10" />
+								<div className="mx-2 h-px bg-white/[0.08]" />
 							</div>
 						</div>
 					)}
 					<ToolbarPrimitive.Root
 						aria-label="Editor"
-						className="flex items-center justify-between gap-0.5 p-1"
+						className="flex items-center justify-between gap-0.5 p-[3px]"
 					>
 						<div ref={start} className="flex shrink-0 items-center gap-0.5">
 							{TOOLS.map((item) => (

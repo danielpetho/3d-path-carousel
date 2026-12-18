@@ -59,28 +59,28 @@ export function ShortcutsPanel() {
 		if (/Mac|iPhone|iPad/.test(navigator.userAgent)) setMod("⌘");
 	}, []);
 	return (
-		<div className="flex flex-col gap-4 font-[family-name:var(--font-funnel)] text-white">
+		<div className="flex flex-col gap-4 font-[family-name:var(--font-funnel)] text-[#f4f4f4]">
 			{groups(mod).map((group) => (
 				<section key={group.title} className="flex flex-col gap-2">
-					<h3 className="px-1 text-xs text-neutral-500">{group.title}</h3>
+					<h3 className="px-1 text-xs text-[#696969]">{group.title}</h3>
 					<dl className="flex flex-col">
 						{group.rows.map((row) => (
 							<div
 								key={row.label}
 								className="flex min-h-9 items-center justify-between gap-4 border-b border-white/[0.06] py-1.5 pr-1 pl-1 text-[13px] font-medium last:border-b-0"
 							>
-								<dt className="text-white/70">{row.label}</dt>
+								<dt className="text-[#888]">{row.label}</dt>
 								<dd className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
 									{row.keys.map((combo, index) => (
 										<span key={combo.join("+")} className="flex items-center gap-1.5">
 											{index > 0 && (
-												<span className="text-xs text-white/35">or</span>
+												<span className="text-xs text-[#696969]">or</span>
 											)}
 											<KbdGroup>
 												{combo.map((key) => (
 													<Kbd
 														key={key}
-														className="h-6 min-w-6 rounded-md bg-white/10 px-1.5 font-[system-ui] text-xs text-white/80"
+														className="h-6 min-w-6 rounded-md bg-[#2c2b2b] px-1.5 font-[system-ui] text-xs text-[#d9d9d9]"
 													>
 														{key}
 													</Kbd>

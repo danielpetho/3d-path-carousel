@@ -116,7 +116,7 @@ function SettingSlider({
 			onValueChange={(next) => onChange(next)}
 			className="group/slider transition-opacity duration-150 data-disabled:opacity-35"
 		>
-			<Slider.Control className="relative flex h-9 cursor-pointer touch-none items-center overflow-hidden rounded-lg bg-white/[0.055] select-none group-data-disabled/slider:cursor-not-allowed has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-white/60">
+			<Slider.Control className="relative flex h-9 cursor-pointer touch-none items-center overflow-hidden rounded-lg bg-[#2c2b2b] select-none group-data-disabled/slider:cursor-not-allowed has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-white/50">
 				{/* Base UI sets an inline relative position; the track has to fill the field. */}
 				<Slider.Track className="absolute! inset-0">
 					<div aria-hidden className="pointer-events-none absolute inset-0">
@@ -125,21 +125,21 @@ function SettingSlider({
 								// biome-ignore lint/suspicious/noArrayIndexKey: fixed marks.
 								key={i}
 								style={{ left: `${(i + 1) * 10}%` }}
-								className="absolute top-1/2 h-2 w-px -translate-x-1/2 -translate-y-1/2 rounded-full bg-transparent transition-colors duration-200 group-hover/slider:bg-white/15 group-data-dragging/slider:bg-white/15"
+								className="absolute top-1/2 h-2 w-px -translate-x-1/2 -translate-y-1/2 rounded-full bg-transparent transition-colors duration-200 group-hover/slider:bg-[#464343] group-data-dragging/slider:bg-[#464343]"
 							/>
 						))}
 					</div>
-					<Slider.Indicator className="absolute! inset-y-0 h-full! bg-white/11 transition-colors duration-150 group-hover/slider:bg-white/15 group-data-dragging/slider:bg-white/15" />
+					<Slider.Indicator className="absolute! inset-y-0 h-full! bg-[#373636] transition-colors duration-150 group-hover/slider:bg-[#464343] group-data-dragging/slider:bg-[#464343]" />
 					<Slider.Thumb
 						aria-label={label}
 						data-crowded={crowded}
-						className="h-5 w-[3px] scale-x-25 rounded-full bg-[#f7f7f7] opacity-0 outline-none transition-[opacity,scale] duration-150 ease-out group-hover/slider:scale-x-100 group-hover/slider:opacity-50 group-data-dragging/slider:scale-x-100 group-data-dragging/slider:opacity-90 data-[crowded=true]:scale-y-75 data-[crowded=true]:opacity-10! group-data-disabled/slider:opacity-0!"
+						className="h-5 w-[3px] scale-x-25 rounded-full bg-[#f4f4f4] opacity-0 outline-none transition-[opacity,scale] duration-150 ease-out group-hover/slider:scale-x-100 group-hover/slider:opacity-50 group-data-dragging/slider:scale-x-100 group-data-dragging/slider:opacity-90 data-[crowded=true]:scale-y-75 data-[crowded=true]:opacity-10! group-data-disabled/slider:opacity-0!"
 					/>
 				</Slider.Track>
-				<Slider.Label className="pointer-events-none relative truncate pl-2.5 text-[13px] font-medium text-white/70">
+				<Slider.Label className="pointer-events-none relative truncate pl-2.5 text-[13px] font-medium text-[#888]">
 					{label}
 				</Slider.Label>
-				<span className="pointer-events-none relative ml-auto shrink-0 pr-3 pl-2 font-[system-ui] text-xs font-medium text-white/70 tabular-nums transition-colors duration-150 group-hover/slider:text-white group-data-dragging/slider:text-white">
+				<span className="pointer-events-none relative ml-auto shrink-0 pr-3 pl-2 font-[system-ui] text-xs font-medium text-[#888] tabular-nums transition-colors duration-150 group-hover/slider:text-[#f4f4f4] group-data-dragging/slider:text-[#f4f4f4]">
 					{value.toFixed(digits)}
 					{unit}
 				</span>
@@ -161,17 +161,17 @@ function SettingToggle({
 		// biome-ignore lint/a11y/noLabelWithoutControl: the switch inside is the control.
 		<label
 			data-checked={checked}
-			className="group/toggle flex h-9 cursor-pointer items-center justify-between rounded-lg bg-white/[0.055] pr-2 pl-2.5 select-none transition-colors duration-150 hover:bg-white/10 has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-white/60"
+			className="group/toggle flex h-9 cursor-pointer items-center justify-between rounded-lg bg-[#2c2b2b] pr-2 pl-2.5 select-none transition-colors duration-150 hover:bg-[#333232] has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-white/50"
 		>
-			<span className="text-[13px] font-medium text-white/70 transition-colors duration-150 group-data-[checked=true]/toggle:text-[#f7f7f7]">
+			<span className="text-[13px] font-medium text-[#888] transition-colors duration-150 group-data-[checked=true]/toggle:text-[#f4f4f4]">
 				{label}
 			</span>
 			<Switch.Root
 				checked={checked}
 				onCheckedChange={onChange}
-				className="relative h-5 w-9 shrink-0 cursor-pointer rounded-[10px] bg-white/11 outline-none transition-colors duration-200 data-checked:bg-white/15"
+				className="relative h-5 w-9 shrink-0 cursor-pointer rounded-[10px] bg-[#373636] outline-none transition-colors duration-200 data-checked:bg-[#696969]"
 			>
-				<Switch.Thumb className="absolute top-0.5 left-0.5 size-4 rounded-full bg-[#f7f7f7] transition-[translate] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-checked:translate-x-4 motion-reduce:transition-none" />
+				<Switch.Thumb className="absolute top-0.5 left-0.5 size-4 rounded-full bg-[#f4f4f4] transition-[translate] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-checked:translate-x-4 motion-reduce:transition-none" />
 			</Switch.Root>
 		</label>
 	);
@@ -186,11 +186,11 @@ export function SettingsPanel({
 	onChange: SettingChange;
 }) {
 	return (
-		<div className="flex flex-col gap-4 font-[family-name:var(--font-funnel)] text-sm text-white">
+		<div className="flex flex-col gap-4 font-[family-name:var(--font-funnel)] text-sm text-[#f4f4f4]">
 			{SECTIONS.map((section) => (
 				<section key={section.title} className="flex flex-col gap-2">
 					{section.title !== "Carousel" && (
-						<h3 className="px-1 text-xs text-neutral-500">{section.title}</h3>
+						<h3 className="px-1 text-xs text-[#696969]">{section.title}</h3>
 					)}
 					<div className="grid gap-1.5 sm:grid-cols-2">
 						{section.controls.map((control) =>
