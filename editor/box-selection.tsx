@@ -4,10 +4,17 @@ import type { BezierPoint, Selection } from "./path";
 
 type Props = {
 	points: BezierPoint[];
-	loop: boolean;
-	onBoxSelect: (points: Selection[], toggle: boolean) => void;
+	selections: Selection[];
+	onSelectionsChange: (selections: Selection[]) => void;
 };
 
+const THRESHOLD = 4; // px a press moves before it becomes a box
+
+/**
+ * Figma-style marquee for the Move tool: drag on empty space to select the
+ * points inside the box, live. Shift adds to the current selection. A press
+ * that a point or the gizmo grabs (they turn orbit navigation off) is left alone.
+ */
 export function BoxSelection(props: Props) {
 	const { gl, camera, controls } = useThree();
 	const latest = useRef(props);
@@ -20,137 +27,112 @@ export function BoxSelection(props: Props) {
 			"pointer-events-none absolute z-[5] border border-[#0d99ff] bg-[#0d99ff18]";
 		overlay.hidden = true;
 		canvas.parentElement?.appendChild(overlay);
-		let gesture: {
+		let press: {
 			x: number;
 			y: number;
-			enabled: boolean;
 			pointer: number;
+			additive: boolean;
+			base: Selection[];
+			boxing: boolean;
 		} | null = null;
 		let suppressClick = false;
-		let armed = false;
-		const keydown = (event: KeyboardEvent) => {
-			const target = event.target;
-			if (
-				target instanceof HTMLElement &&
-				(target.matches("input,textarea,select") || target.isContentEditable)
-			)
-				return;
-			if (
-				event.key.toLowerCase() === "b" &&
-				!event.metaKey &&
-				!event.ctrlKey &&
-				!event.altKey
-			) {
-				event.preventDefault();
-				armed = true;
-				canvas.style.cursor = "crosshair";
-			}
-			if (event.key === "Escape") {
-				armed = false;
-				canvas.style.cursor = "";
-			}
+
+		const inside = (x0: number, y0: number, x1: number, y1: number) => {
+			const rect = canvas.getBoundingClientRect();
+			const [left, right] = [Math.min(x0, x1), Math.max(x0, x1)];
+			const [top, bottom] = [Math.min(y0, y1), Math.max(y0, y1)];
+			const hits: Selection[] = [];
+			latest.current.points.forEach((p, index) => {
+				const screen = p.anchor.clone().project(camera);
+				const x = rect.left + ((screen.x + 1) * rect.width) / 2;
+				const y = rect.top + ((1 - screen.y) * rect.height) / 2;
+				if (
+					screen.z >= -1 &&
+					screen.z <= 1 &&
+					x >= left &&
+					x <= right &&
+					y >= top &&
+					y <= bottom
+				)
+					hits.push({ index, part: "anchor" });
+			});
+			return hits;
 		};
+
 		const down = (event: PointerEvent) => {
-			if ((!event.shiftKey && !armed) || event.button !== 0) return;
-			event.preventDefault();
-			event.stopImmediatePropagation();
-			gesture = {
+			if (event.button !== 0 || event.pointerType === "touch") return;
+			press = {
 				x: event.clientX,
 				y: event.clientY,
-				enabled: orbit?.enabled ?? true,
 				pointer: event.pointerId,
+				additive: event.shiftKey,
+				base: latest.current.selections,
+				boxing: false,
 			};
-			suppressClick = true;
-			if (orbit) orbit.enabled = false;
-			canvas.setPointerCapture(event.pointerId);
 		};
 		const move = (event: PointerEvent) => {
-			if (!gesture) return;
+			if (!press || event.pointerId !== press.pointer) return;
+			if (!press.boxing) {
+				if (
+					Math.hypot(event.clientX - press.x, event.clientY - press.y) <
+					THRESHOLD
+				)
+					return;
+				// A point or the gizmo took this press.
+				if (orbit && !orbit.enabled) {
+					press = null;
+					return;
+				}
+				press.boxing = true;
+				suppressClick = true;
+				canvas.setPointerCapture(press.pointer);
+			}
 			event.preventDefault();
 			event.stopImmediatePropagation();
 			const rect = canvas.getBoundingClientRect();
 			overlay.hidden = false;
 			Object.assign(overlay.style, {
-				left: `${Math.min(gesture.x, event.clientX) - rect.left}px`,
-				top: `${Math.min(gesture.y, event.clientY) - rect.top}px`,
-				width: `${Math.abs(event.clientX - gesture.x)}px`,
-				height: `${Math.abs(event.clientY - gesture.y)}px`,
+				left: `${Math.min(press.x, event.clientX) - rect.left}px`,
+				top: `${Math.min(press.y, event.clientY) - rect.top}px`,
+				width: `${Math.abs(event.clientX - press.x)}px`,
+				height: `${Math.abs(event.clientY - press.y)}px`,
 			});
+			const hits = inside(press.x, press.y, event.clientX, event.clientY);
+			const base = press.additive ? press.base : [];
+			latest.current.onSelectionsChange([
+				...base,
+				...hits.filter(
+					(hit) =>
+						!base.some((s) => s.index === hit.index && s.part === hit.part),
+				),
+			]);
 		};
 		const finish = (event: PointerEvent) => {
-			if (!gesture) return;
-			event.preventDefault();
-			event.stopImmediatePropagation();
-			const rect = canvas.getBoundingClientRect();
-			const click =
-				Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 5;
-			const padding = click ? 9 : 0;
-			const left = Math.min(gesture.x, event.clientX) - padding,
-				right = Math.max(gesture.x, event.clientX) + padding;
-			const top = Math.min(gesture.y, event.clientY) - padding,
-				bottom = Math.max(gesture.y, event.clientY) + padding;
-			const hits: { selection: Selection; distance: number }[] = [];
-			latest.current.points.forEach((p, index) => {
-				for (const part of ["anchor", "incoming", "outgoing"] as const) {
-					if (
-						!latest.current.loop &&
-						((index === 0 && part === "incoming") ||
-							(index === latest.current.points.length - 1 &&
-								part === "outgoing"))
-					)
-						continue;
-					const screen = p[part].clone().project(camera);
-					const x = rect.left + ((screen.x + 1) * rect.width) / 2,
-						y = rect.top + ((1 - screen.y) * rect.height) / 2;
-					if (
-						screen.z >= -1 &&
-						screen.z <= 1 &&
-						x >= left &&
-						x <= right &&
-						y >= top &&
-						y <= bottom
-					)
-						hits.push({
-							selection: { index, part },
-							distance: Math.hypot(x - event.clientX, y - event.clientY),
-						});
-				}
-			});
-			if (event.type !== "pointercancel")
-				latest.current.onBoxSelect(
-					click
-						? hits
-								.sort((a, b) => a.distance - b.distance)
-								.slice(0, 1)
-								.map((h) => h.selection)
-						: hits.map((h) => h.selection),
-					click,
-				);
-			if (orbit) orbit.enabled = gesture.enabled;
-			if (canvas.hasPointerCapture(gesture.pointer))
-				canvas.releasePointerCapture(gesture.pointer);
-			gesture = null;
-			armed = false;
-			canvas.style.cursor = "";
+			if (!press || event.pointerId !== press.pointer) return;
+			if (press.boxing) {
+				event.stopImmediatePropagation();
+				if (canvas.hasPointerCapture(press.pointer))
+					canvas.releasePointerCapture(press.pointer);
+				if (event.type === "pointercancel")
+					latest.current.onSelectionsChange(press.base);
+			}
+			press = null;
 			overlay.hidden = true;
 		};
+		// The click that ends a box must not reach R3F as a "missed" click that clears it.
 		const click = (event: MouseEvent) => {
-			if (suppressClick) {
-				event.stopImmediatePropagation();
-				suppressClick = false;
-			}
+			if (!suppressClick) return;
+			suppressClick = false;
+			event.stopImmediatePropagation();
 		};
-		window.addEventListener("keydown", keydown);
+
 		canvas.addEventListener("pointerdown", down, true);
 		canvas.addEventListener("click", click, true);
 		window.addEventListener("pointermove", move, true);
 		window.addEventListener("pointerup", finish, true);
 		window.addEventListener("pointercancel", finish, true);
 		return () => {
-			if (gesture && orbit) orbit.enabled = gesture.enabled;
 			overlay.remove();
-			canvas.style.cursor = "";
-			window.removeEventListener("keydown", keydown);
 			canvas.removeEventListener("pointerdown", down, true);
 			canvas.removeEventListener("click", click, true);
 			window.removeEventListener("pointermove", move, true);

@@ -10,16 +10,20 @@ export const PRESENTATION_CAMERA: [number, number, number] = [0, 3, 16];
 export const EDITOR_CAMERA: [number, number, number] = [22, 15, 24];
 export const EDITOR_TARGET: [number, number, number] = [6, 3, 5];
 
-// Left button per tool: Move orbits, Hand pans, Pen leaves it to the pen.
+// Left button per tool: Move leaves it to box selection, Hand pans, Pen leaves it
+// to the pen, and Orbit (borrowed while Option is held) orbits. Right-drag orbits
+// in Move and Pen (Shift pans).
 const MOUSE_BUTTONS = {
-	move: { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN },
+	move: { LEFT: -1 as MOUSE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE },
 	hand: { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE },
-	pen: { LEFT: -1 as MOUSE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN },
+	pen: { LEFT: -1 as MOUSE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE },
+	orbit: { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN },
 };
 const TOUCHES = {
 	move: { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN },
 	hand: { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_ROTATE },
 	pen: { ONE: -1 as TOUCH, TWO: TOUCH.DOLLY_PAN },
+	orbit: { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN },
 };
 
 export function CarouselCamera({

@@ -133,3 +133,26 @@ export function translateSelection(
 	}
 	return result;
 }
+
+/**
+ * Whether a point's handle is drawn and can be grabbed. The open ends' outer
+ * handles are hidden, except the one the pen extends from while it shapes the
+ * next segment, as in Figma.
+ */
+export function isPartShown(
+	points: BezierPoint[],
+	loop: boolean,
+	index: number,
+	part: "anchor" | "incoming" | "outgoing",
+	penEnd: "start" | "end" | null = null,
+) {
+	if (loop || part === "anchor") return true;
+	if (part === "incoming" && index === 0)
+		return penEnd === "start" && !points[0].incoming.equals(points[0].anchor);
+	const last = points.length - 1;
+	if (part === "outgoing" && index === last)
+		return (
+			penEnd === "end" && !points[last].outgoing.equals(points[last].anchor)
+		);
+	return true;
+}

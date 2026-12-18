@@ -17,7 +17,7 @@ const groups = (mod: string): Group[] => [
 	{
 		title: "Tools",
 		rows: [
-			{ keys: [["V"]], label: "Move: select and drag points, drag to orbit" },
+			{ keys: [["V"]], label: "Move: select and drag points, drag to box select" },
 			{ keys: [["H"], ["Hold Space"]], label: "Hand: drag to pan" },
 			{ keys: [["P"]], label: "Pen: draw the path" },
 		],
@@ -35,7 +35,8 @@ const groups = (mod: string): Group[] => [
 	{
 		title: "Navigate",
 		rows: [
-			{ keys: [["Right-drag"]], label: "Pan" },
+			{ keys: [["Right-drag"], [mod === "Ctrl" ? "Hold Alt" : "Hold Option"]], label: "Orbit" },
+			{ keys: [["Shift", "Right-drag"], ["Hold Space"]], label: "Pan" },
 			{ keys: [["Scroll"]], label: "Zoom" },
 			{ keys: [["R"]], label: "Reset view" },
 			{ keys: [["D"]], label: "Toggle preview" },
@@ -44,7 +45,9 @@ const groups = (mod: string): Group[] => [
 	{
 		title: "Edit",
 		rows: [
-			{ keys: [["Shift", "Drag"], ["B"]], label: "Box select" },
+			{ keys: [["Drag"]], label: "Box select" },
+			{ keys: [["Shift", "Drag"]], label: "Add to the selection" },
+			{ keys: [["Shift", "Click"]], label: "Toggle a point" },
 			{ keys: [[mod, "A"]], label: "Select all" },
 			{ keys: [["Delete"]], label: "Delete selected points" },
 			{ keys: [[mod, "Z"]], label: "Undo" },

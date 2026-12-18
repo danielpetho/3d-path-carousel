@@ -2,7 +2,7 @@ import { Billboard, Line } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import { type Camera, CubicBezierCurve3, Plane, Vector3 } from "three";
-import type { BezierPoint } from "./path";
+import { type BezierPoint, isPartShown } from "./path";
 
 /** Which open end of the path the pen extends. */
 export type PenEnd = "start" | "end";
@@ -11,8 +11,6 @@ type Props = {
 	points: BezierPoint[];
 	loop: boolean;
 	end: PenEnd;
-	/** The open end's hidden handle was just pulled out by the pen, so it shapes the next segment. */
-	pulled: boolean;
 	snap: boolean;
 	/** Insert a point on segment `index` at curve parameter `t`. */
 	onInsert: (index: number, t: number) => void;
@@ -125,9 +123,7 @@ export function PenTool(props: Props) {
 			const onMarker = points.some((p, index) =>
 				(["anchor", "incoming", "outgoing"] as const).some(
 					(part) =>
-						(loop ||
-							((part !== "incoming" || index > 0) &&
-								(part !== "outgoing" || index < points.length - 1))) &&
+						isPartShown(points, loop, index, part, end) &&
 						near(p[part], MARKER_RADIUS),
 				),
 			);
@@ -188,12 +184,10 @@ export function PenTool(props: Props) {
 				setPreview(null);
 				return;
 			}
-			// Rubber band: the segment the next click would create.
-			const handle = latest.current.pulled
-				? latest.current.end === "end"
-					? edge.outgoing
-					: edge.incoming
-				: edge.anchor;
+			// Rubber band: the segment the next click would create, already bent by
+			// the end's outer handle, as in Figma.
+			const handle =
+				latest.current.end === "end" ? edge.outgoing : edge.incoming;
 			const curve = new CubicBezierCurve3(edge.anchor, handle, tip, tip);
 			setPreview({ kind: "band", points: curve.getPoints(32) });
 		};

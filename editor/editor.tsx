@@ -6,14 +6,19 @@ import type { Tool } from "@/components/toolbar";
 import { AxisLines } from "./axis-lines";
 import { BoxSelection } from "./box-selection";
 import { PenTool } from "./pen-tool";
-import { type BezierPoint, type Selection, translateSelection } from "./path";
+import {
+	type BezierPoint,
+	isPartShown,
+	type Selection,
+	translateSelection,
+} from "./path";
 import { WorldTransformControls } from "./world-transform-controls";
 
 type Props = {
 	points: BezierPoint[];
 	selection: Selection | null;
 	selections: Selection[];
-	onBoxSelect: (points: Selection[], toggle: boolean) => void;
+	onSelectionsChange: (selections: Selection[]) => void;
 	onSelect: (selection: Selection | null) => void;
 	onChange: (points: BezierPoint[]) => void;
 	onDragStart: () => void;
@@ -29,7 +34,7 @@ export function PathEditor({
 	points,
 	selection,
 	selections,
-	onBoxSelect,
+	onSelectionsChange,
 	onSelect,
 	onChange,
 	onDragStart,
@@ -68,7 +73,19 @@ export function PathEditor({
 		},
 		[orbit],
 	);
-	const selected = selection && points[selection.index]?.[selection.part];
+	// The gizmo sits at the center of everything selected.
+	const selectedParts = selections
+		.map((s) => points[s.index]?.[s.part])
+		.filter((v): v is Vector3 => !!v);
+	const selected =
+		selectedParts.length > 0
+			? selectedParts
+					.reduce((sum, v) => sum.add(v), new Vector3())
+					.divideScalar(selectedParts.length)
+			: null;
+	const penEnd = tool === "pen" ? pen.end : null;
+	const shown = (index: number, part: Selection["part"]) =>
+		isPartShown(points, loop, index, part, penEnd);
 	const transformStart = useRef<{
 		points: BezierPoint[];
 		origin: Vector3;
@@ -76,7 +93,11 @@ export function PathEditor({
 	return (
 		<>
 			{tool === "move" && (
-				<BoxSelection points={points} loop={loop} onBoxSelect={onBoxSelect} />
+				<BoxSelection
+					points={points}
+					selections={selections}
+					onSelectionsChange={onSelectionsChange}
+				/>
 			)}
 			{tool === "pen" && !dragging && (
 				<PenTool points={points} loop={loop} snap={snap} {...pen} />
@@ -100,9 +121,9 @@ export function PathEditor({
 				<group key={index}>
 					<Line
 						points={[
-							...(loop || index > 0 ? [p.incoming] : []),
+							...(shown(index, "incoming") ? [p.incoming] : []),
 							p.anchor,
-							...(loop || index < points.length - 1 ? [p.outgoing] : []),
+							...(shown(index, "outgoing") ? [p.outgoing] : []),
 						]}
 						color="#b3b3b3"
 						fog
@@ -110,20 +131,30 @@ export function PathEditor({
 						depthTest={false}
 					/>
 					{(["anchor", "incoming", "outgoing"] as const)
-						.filter(
-							(part) =>
-								loop ||
-								((part !== "incoming" || index > 0) &&
-									(part !== "outgoing" || index < points.length - 1)),
-						)
+						.filter((part) => shown(index, part))
 						.map((part) => (
 							<Billboard key={part} position={p[part]}>
 								<mesh
 									renderOrder={1000}
 									onPointerDown={(event) => {
-										// The hand tool pans the camera even over points.
-										if (event.button !== 0 || tool === "hand") return;
+										// The borrowed hand and orbit tools move the camera even over points.
+										if (event.button !== 0 || tool === "hand" || tool === "orbit")
+											return;
 										event.stopPropagation();
+										// Shift-click toggles the point in the selection, as in Figma.
+										if (event.shiftKey && tool === "move") {
+											const has = selections.some(
+												(s) => s.index === index && s.part === part,
+											);
+											onSelectionsChange(
+												has
+													? selections.filter(
+															(s) => s.index !== index || s.part !== part,
+														)
+													: [...selections, { index, part }],
+											);
+											return;
+										}
 										const selectedGroup = selections.some(
 											(s) => s.index === index && s.part === part,
 										)

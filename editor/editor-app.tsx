@@ -181,18 +181,6 @@ export function EditorApp({
 	const selection = selections.at(-1) ?? null;
 	const setSelection = (next: Selection | null) =>
 		setSelections(next ? [next] : []);
-	const onBoxSelect = (hits: Selection[], toggle: boolean) =>
-		setSelections((current) => {
-			const result = [...current];
-			for (const hit of hits) {
-				const index = result.findIndex(
-					(s) => s.index === hit.index && s.part === hit.part,
-				);
-				if (index < 0) result.push(hit);
-				else if (toggle) result.splice(index, 1);
-			}
-			return result;
-		});
 	// Undo restores the points and whether the path was closed.
 	const history = useRef<{ points: BezierPoint[]; loop: boolean }[]>([]);
 	const seed = useRef(0);
@@ -238,8 +226,9 @@ export function EditorApp({
 			window.removeEventListener("pointercancel", release);
 		};
 	}, [grabbing]);
-	// Holding Space borrows the hand tool, like Figma.
-	const spaceHeld = useRef<Tool | null>(null);
+	// Holding Space borrows the hand tool, like Figma, and holding Option borrows
+	// orbit, from any tool. Releasing the key returns to the tool you were using.
+	const held = useRef<{ key: "Space" | "Alt"; from: Tool } | null>(null);
 	const penAdd = (end: PenEnd, anchor: Vector3) => {
 		remember();
 		const point = {
@@ -247,20 +236,14 @@ export function EditorApp({
 			incoming: anchor.clone(),
 			outgoing: anchor.clone(),
 		};
+		// The open end's outer handle shapes the new segment, as in Figma: a dragged
+		// point bends it, a clicked corner keeps it straight.
 		const current = clonePoints(points);
-		// The open end's hidden handle is dropped (a straight start), unless the pen
-		// just pulled it out, which shapes the new segment as in Figma.
-		const edge = end === "end" ? current[current.length - 1] : current[0];
-		const hidden = edge[end === "end" ? "outgoing" : "incoming"];
-		if (!pulledHandle.current?.equals(hidden)) hidden.copy(edge.anchor);
-		pulledHandle.current = null;
 		const next = end === "end" ? [...current, point] : [point, ...current];
 		setPoints(next);
 		setSelection({ index: end === "end" ? next.length - 1 : 0, part: "anchor" });
 	};
-	const pulledHandle = useRef<Vector3 | null>(null);
 	const penPull = (end: PenEnd, anchor: Vector3, handle: Vector3) => {
-		pulledHandle.current = handle.clone();
 		setPoints((current) => {
 			const next = clonePoints(current);
 			const p = end === "end" ? next[next.length - 1] : next[0];
@@ -443,12 +426,13 @@ export function EditorApp({
 			)
 				return;
 			if (shortcutsOpen) return;
-			if (debug && event.code === "Space" && !event.repeat) {
+			const holdKey =
+				event.code === "Space" ? "Space" : event.key === "Alt" ? "Alt" : null;
+			if (debug && holdKey) {
 				event.preventDefault();
-				if (spaceHeld.current === null && tool !== "hand") {
-					spaceHeld.current = tool;
-					setTool("hand");
-				}
+				if (event.repeat || held.current?.key === holdKey) return;
+				held.current = { key: holdKey, from: held.current?.from ?? tool };
+				setTool(holdKey === "Space" ? "hand" : "orbit");
 				return;
 			}
 			if (debug && event.key === "?") {
@@ -501,7 +485,7 @@ export function EditorApp({
 				["v", "h", "p"].includes(event.key.toLowerCase())
 			) {
 				event.preventDefault();
-				spaceHeld.current = null;
+				held.current = null;
 				setTool(
 					({ v: "move", h: "hand", p: "pen" } as const)[
 						event.key.toLowerCase() as "v" | "h" | "p"
@@ -523,16 +507,27 @@ export function EditorApp({
 				setTool("move");
 			} else if (event.key === "Escape") setSelection(null);
 		};
-		const onKeyUp = (event: KeyboardEvent) => {
-			if (event.code !== "Space" || spaceHeld.current === null) return;
-			setTool(spaceHeld.current);
-			spaceHeld.current = null;
+		const release = () => {
+			if (!held.current) return;
+			setTool(held.current.from);
+			held.current = null;
 		};
+		const onKeyUp = (event: KeyboardEvent) => {
+			const key =
+				event.code === "Space" ? "Space" : event.key === "Alt" ? "Alt" : null;
+			if (!key || held.current?.key !== key) return;
+			// Space keyup would also click a focused toolbar button.
+			if (key === "Space") event.preventDefault();
+			release();
+		};
+		// A key released while the window is in the background never sends keyup.
 		window.addEventListener("keydown", onKeyDown, { capture: true });
 		window.addEventListener("keyup", onKeyUp);
+		window.addEventListener("blur", release);
 		return () => {
 			window.removeEventListener("keydown", onKeyDown, { capture: true });
 			window.removeEventListener("keyup", onKeyUp);
+			window.removeEventListener("blur", release);
 		};
 	});
 
@@ -540,7 +535,7 @@ export function EditorApp({
 		points,
 		selection,
 		selections,
-		onBoxSelect,
+		onSelectionsChange: setSelections,
 		onSelect: setSelection,
 		onChange: updatePoints,
 		onDragStart: remember,
@@ -548,11 +543,6 @@ export function EditorApp({
 		tool,
 		pen: {
 			end: penEnd,
-			pulled: (() => {
-				const edge = penEnd === "end" ? points[points.length - 1] : points[0];
-				const hidden = penEnd === "end" ? edge?.outgoing : edge?.incoming;
-				return !!hidden && !!pulledHandle.current?.equals(hidden);
-			})(),
 			onInsert: insert,
 			onAdd: penAdd,
 			onPull: penPull,
@@ -595,7 +585,13 @@ export function EditorApp({
 				<DialRoot position="top-right" defaultOpen={false} productionEnabled />
 			)}
 			<div
-				data-hand={debug && tool === "hand" ? (grabbing ? "grabbing" : "grab") : undefined}
+				data-hand={
+					debug && (tool === "hand" || tool === "orbit")
+						? grabbing
+							? "grabbing"
+							: "grab"
+						: undefined
+				}
 				onPointerDown={(event) => {
 					if (event.button === 0) setGrabbing(true);
 				}}
@@ -604,7 +600,9 @@ export function EditorApp({
 			>
 				{restored && (
 					<Canvas
-						onPointerMissed={() => setSelection(null)}
+						onPointerMissed={(event) => {
+							if (!event.shiftKey) setSelection(null);
+						}}
 						// The page opens in preview; CarouselCamera flies to the editor view on D.
 						camera={{ position: PRESENTATION_CAMERA, fov: 44 }}
 						dpr={[1, 2]}
@@ -664,7 +662,11 @@ export function EditorApp({
 				inert={!debug}
 				className="absolute bottom-3 left-1/2 z-[3] -translate-x-1/2 font-[family-name:var(--font-funnel)] transition-[opacity,visibility] duration-200 data-[active=false]:invisible data-[active=false]:opacity-0 motion-reduce:transition-none sm:bottom-5"
 			>
-				<Toolbar tool={tool} onChange={setTool} active={debug}>
+				<Toolbar
+					tool={tool === "orbit" ? (held.current?.from ?? "move") : tool}
+					onChange={setTool}
+					active={debug}
+				>
 					<ToolbarDivider />
 					<CopyButton
 						toolbar

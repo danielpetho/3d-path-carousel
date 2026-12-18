@@ -18,9 +18,10 @@ import {
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-export type Tool = "move" | "hand" | "pen";
+/** "orbit" has no button: it is only borrowed while Option is held. */
+export type Tool = "move" | "hand" | "pen" | "orbit";
 
-const TOOLS: { id: Tool; label: string; key: string; icon: IconSvgElement }[] = [
+const TOOLS: { id: Exclude<Tool, "orbit">; label: string; key: string; icon: IconSvgElement }[] = [
 	{ id: "move", label: "Move", key: "V", icon: Cursor02Icon },
 	{ id: "hand", label: "Hand", key: "H", icon: HandIcon },
 	{ id: "pen", label: "Pen", key: "P", icon: PenTool03Icon },
