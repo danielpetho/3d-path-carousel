@@ -1,4 +1,38 @@
-Build a 3D path carousel in React with three.js, @react-three/fiber and @react-three/drei: square image cards that travel along a 3D bezier path, seen from a fixed camera.
+Set up a 3D path carousel in this project: image cards that travel along a 3D bezier path, built with React Three Fiber. It works in any React app (Vite, Next.js, Remix and so on).
+
+1. Get the component
+- Download {{SITE_URL}}/path-carousel.tsx (a plain-text file, for example with `curl -o path-carousel.tsx {{SITE_URL}}/path-carousel.tsx`) and save it as one file with the project's other components. It exports `<PathCarousel />` and is self-contained.
+- Install its dependencies with the project's package manager: `three`, `@react-three/fiber` and `@react-three/drei`, plus `@types/three` if the project uses TypeScript. In a JavaScript project, rename the file to `.jsx` and strip the types.
+- The file starts with a "use client" directive. Keep it: frameworks with React Server Components need it, and everything else ignores it.
+
+2. Set up the scene
+- Add a page or section where the carousel fills its parent, and give the parent a size (for example the full viewport height). `<PathCarousel />` creates its own canvas and camera.
+- Use the camera, path and settings given under "Your carousel" at the end of this prompt (if there is none, use the component's defaults and a gentle S-shaped path). Pass `path`, `loop` and `camera` as props, and spread the options as props.
+- For the cards, use simple solid colors, not photos or placeholder image services. `images` takes URLs, so make each color a tiny SVG data URL and pass the list; it repeats across the cards:
+  ```ts
+  const colors = ["#ff6b57", "#ffb347", "#ffe066", "#7bd389", "#4ecdc4", "#5b8def", "#9b7bea", "#f78fb3"];
+  const images = colors.map((color) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="${color}"/></svg>`)}`);
+  ```
+  The user can swap in real images later.
+
+3. Add live tweaks with DialKit
+- DialKit is a small panel of live controls: https://dialkit.dev. Follow its agent guide, https://dialkit.dev/agent, to install it and set it up for this project's framework (its styles imported once, and its panel rendered once near the root of the app).
+- Next to the carousel, register a DialKit panel named "Path carousel" with a control for each option, starting from the values under "Your carousel": sliders for count, speed, cardSize, rotation, depth and roundness; toggles for autoplay, alignToPath and drag; and folders for hover, glass and fog, each with an enabled toggle and its numbers. Feed the values into `<PathCarousel />`, passing `false` for hover, glass or fog when its folder is turned off.
+
+4. Add the path editor, for development only
+- The editor lets the user reshape the path in 3D, right in their app. Download every file listed at {{SITE_URL}}/path-carousel-editor (one URL per line) into a folder named `path-carousel-editor` next to `path-carousel.tsx`, keeping the file names, for example: `mkdir -p components/path-carousel-editor && curl -s {{SITE_URL}}/path-carousel-editor | while read -r url; do curl -s -o "components/path-carousel-editor/${url##*/}" "$url"; done`. The files import `../path-carousel`, so keep that layout.
+- It needs no new dependencies and brings its own plain CSS, so it works with any styling setup.
+- In development, render `<PathCarouselEditor />` from `path-carousel-editor/path-editor.tsx` in place of `<PathCarousel />`, with the same props. In production keep `<PathCarousel />`. Use the framework's own development flag (for example `import.meta.env.DEV` in Vite, `process.env.NODE_ENV === "development"` in Next.js) and load the editor with a lazy or dynamic import, so it never ships in the production bundle.
+- Keep the path and loop in a file of their own (for example `carousel-path.ts`), so making an edit permanent means pasting into one place. The loop is part of the path: the editor closes it when the pen clicks the first point, so it is not a DialKit control.
+- Tell the user how to use it: press D to fly into the editor and D again (or Done) to leave. Drag anchors and handles, box-select several and move them with the gizmo, draw with the pen (P), and click the first point to close the path. Hold Space to pan and Option to orbit, press ? for every shortcut, and Cmd/Ctrl+Z to undo. Edits are saved in the browser until the path in code changes; "Copy path" copies `{ loop, path }` to paste into the path file.
+
+5. Check it
+- Run the app, open the page, and confirm the cards follow the path, fade in from the far end, and respond to dragging, scrolling and the DialKit panel.
+- In development, press D, drag a point and watch the cards follow it in the preview, then press D to go back.
+
+If you cannot download the file, build the carousel from this spec instead, with the same props:
+
+API: <PathCarousel path images loop count speed autoplay cardSize rotation depth roundness alignToPath drag wheel intro hover glass fog camera />, where hover, glass and fog take an options object or false.
 
 Path
 - The path is a list of bezier anchors, each with an incoming and outgoing handle, joined into cubic segments (optionally closed into a loop).
@@ -24,4 +58,4 @@ Polish
 - Pull the camera back on narrow screens (zoom = min(1, aspect / 1.35)).
 - Clean up listeners, pointer capture, geometries and materials.
 
-API: <PathCarousel path images loop count speed autoplay cardSize rotation depth roundness alignToPath drag wheel intro hover glass fog camera />, where hover, glass and fog take an options object or false.
+The full source is also on GitHub: {{GITHUB_URL}}

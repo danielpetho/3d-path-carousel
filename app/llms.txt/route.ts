@@ -9,6 +9,7 @@ export function GET() {
 > Image cards that travel along a 3D bezier path, with frosted glass edges, fog, drag along the path, scroll speed and a staggered intro. React Three Fiber.
 
 - Source (one file): ${SITE_URL}/path-carousel.tsx
+- Path editor (dev only, one URL per line): ${SITE_URL}/path-carousel-editor
 - Path editor: ${SITE_URL} (press D)
 - Repository: ${GITHUB_URL}
 

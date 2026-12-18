@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import { CopyButton, icons } from "./copy-button";
 import { Button } from "@/components/ui/button";
+import { GITHUB_URL } from "@/lib/site";
 import { NO_EDITOR_HIDDEN } from "@/lib/use-editor-allowed";
 
 const line = (i: number) => ({ "--i": i }) as CSSProperties;
@@ -19,13 +20,11 @@ const OUTLINE = "border-black bg-transparent text-black hover:bg-black/5";
 export function IntroPanel({
 	started,
 	hidden,
-	onCopyCode,
 	onCopyPrompt,
 	onEdit,
 }: {
 	started: boolean;
 	hidden: boolean;
-	onCopyCode: () => Promise<boolean>;
 	onCopyPrompt: () => Promise<boolean>;
 	onEdit: () => void;
 }) {
@@ -47,28 +46,33 @@ export function IntroPanel({
 				className="path-intro mt-2 max-w-[25rem] text-base leading-[1.2] text-balance text-neutral-500"
 				style={line(1)}
 			>
-				Draw a path in 3D and the cards follow it. Export the component, or copy a
-				prompt for your coding agent.
+				Draw a path in 3D and the cards follow it. Then copy a prompt, and your
+				coding agent sets it up in your project.
 			</p>
 			<div className="mt-6 flex flex-wrap justify-center gap-2 *:pointer-events-auto">
 				<CopyButton
 					variant="default"
 					className={`path-intro ${SOLID}`}
 					style={line(2)}
-					label="Export"
-					aria-label="Export code"
-					icon={icons.export}
-					onCopy={onCopyCode}
-				/>
-				<CopyButton
-					variant="outline"
-					className={`path-intro ${OUTLINE}`}
-					style={line(3)}
-					label="Prompt"
-					aria-label="Copy prompt"
+					label="Copy prompt"
+					aria-label="Copy a prompt that sets this up with your coding agent"
 					icon={icons.prompt}
 					onCopy={onCopyPrompt}
 				/>
+				<Button
+					variant="outline"
+					size="pill"
+					className={`path-intro ${OUTLINE}`}
+					style={line(3)}
+					render={
+						// biome-ignore lint/a11y/useAnchorContent: the Button supplies the content.
+						<a href={GITHUB_URL} target="_blank" rel="noreferrer" />
+					}
+					nativeButton={false}
+				>
+					{icons.github}
+					GitHub
+				</Button>
 				<Button
 					variant="outline"
 					size="pill"

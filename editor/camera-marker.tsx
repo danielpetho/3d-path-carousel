@@ -8,19 +8,24 @@ import {
 	type Mesh,
 	type Group,
 } from "three";
-import { PRESENTATION_CAMERA } from "./camera";
+import { type CameraView, PRESENTATION_CAMERA } from "./camera";
 
 export function PresentationCameraMarker({
 	transitioning,
 	enabled,
+	view = { position: PRESENTATION_CAMERA, target: [0, 0, 0] },
 }: {
 	enabled: boolean;
+	/** The presentation camera to draw. */
+	view?: CameraView;
 	transitioning: RefObject<boolean>;
 }) {
 	const group = useRef<Group>(null!);
+	const [x, y, z] = view.position;
+	const [tx, ty, tz] = view.target;
 	const markerPosition = useMemo(
-		() => new PerspectiveCamera().position.set(...PRESENTATION_CAMERA),
-		[],
+		() => new PerspectiveCamera().position.set(x, y, z),
+		[x, y, z],
 	);
 
 	const alpha = useRef(0);
@@ -46,15 +51,15 @@ export function PresentationCameraMarker({
 
 	const orientation = useMemo(() => {
 		const camera = new PerspectiveCamera();
-		camera.position.set(...PRESENTATION_CAMERA);
-		camera.lookAt(0, 0, 0);
+		camera.position.set(x, y, z);
+		camera.lookAt(tx, ty, tz);
 		return camera.quaternion.clone();
-	}, []);
+	}, [x, y, z, tx, ty, tz]);
 	return (
 		<group
 			ref={group}
 			visible={false}
-			position={PRESENTATION_CAMERA}
+			position={markerPosition}
 			quaternion={orientation}
 		>
 			<mesh>

@@ -6,7 +6,7 @@ import { SITE_URL } from "@/lib/site";
 
 const title = "3D Path Carousel";
 const description =
-	"Image cards that travel along a 3D path, with frosted glass edges and fog. Design your path in the editor, then copy the code or the prompt.";
+	"Image cards that travel along a 3D path, with frosted glass edges and fog. Design your path in the editor, then copy a prompt that sets it up with your coding agent.";
 
 export const metadata: Metadata = {
 	metadataBase: new URL(SITE_URL),

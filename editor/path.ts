@@ -6,6 +6,9 @@ export type BezierPoint = {
 	incoming: Vector3;
 	outgoing: Vector3;
 };
+/** "hand" and "orbit" have no buttons: they are borrowed while Space or Option is held. */
+export type Tool = "move" | "pen" | "hand" | "orbit";
+
 export type Selection = { index: number; part: keyof BezierPoint };
 export const clonePoints = (points: BezierPoint[]) =>
 	points.map((p) => ({

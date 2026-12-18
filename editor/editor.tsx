@@ -2,7 +2,6 @@ import { Billboard, Grid, Line } from "@react-three/drei";
 import { type ThreeEvent, useThree } from "@react-three/fiber";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { type Group, Plane, Vector3 } from "three";
-import type { Tool } from "@/components/toolbar";
 import { AxisLines } from "./axis-lines";
 import { BoxSelection } from "./box-selection";
 import { PenTool } from "./pen-tool";
@@ -10,6 +9,7 @@ import {
 	type BezierPoint,
 	isPartShown,
 	type Selection,
+	type Tool,
 	translateSelection,
 } from "./path";
 import { WorldTransformControls } from "./world-transform-controls";

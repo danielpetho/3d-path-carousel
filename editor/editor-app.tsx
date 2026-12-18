@@ -6,7 +6,6 @@ import { DialRoot, useDialKitController } from "dialkit";
 import {
 	type ComponentProps,
 	memo,
-	type ReactNode,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -21,7 +20,6 @@ import {
 	SettingsPanel,
 } from "@/components/settings-panel";
 import { ShortcutsPanel } from "@/components/shortcuts-panel";
-import { Button } from "@/components/ui/button";
 import {
 	type Tool,
 	Toolbar,
@@ -43,7 +41,7 @@ import { CarouselCamera, PRESENTATION_CAMERA } from "./camera";
 import { PresentationCameraMarker } from "./camera-marker";
 import { PathEditor } from "./editor";
 import type { PenEnd } from "./pen-tool";
-import { exportCode, exportPrompt, settingsToOptions } from "./export-code";
+import { exportPrompt, settingsToOptions } from "./export-code";
 import {
 	type BezierPoint,
 	buildPath,
@@ -68,32 +66,16 @@ function useStableCallback<A extends unknown[], R>(fn: (...args: A) => R) {
 	ref.current = fn;
 	return useCallback((...args: A) => ref.current(...args), []);
 }
+
 const MemoIntroPanel = memo(IntroPanel);
 type ToolbarPanel = "settings" | "shortcuts" | null;
-
-/** A toolbar icon that blurs and shrinks away as an X blurs and grows in. */
-function MorphToClose({ open, icon }: { open: boolean; icon: ReactNode }) {
-	return (
-		<span
-			data-open={open}
-			className="group/icon grid size-4.5 *:col-start-1 *:row-start-1 *:transition-[opacity,scale,filter] *:duration-200 *:ease-out motion-reduce:*:transition-none"
-		>
-			<span className="blur-none group-data-[open=true]/icon:scale-50 group-data-[open=true]/icon:opacity-0 group-data-[open=true]/icon:blur-[3px]">
-				{icon}
-			</span>
-			<span className="scale-50 opacity-0 blur-[3px] group-data-[open=true]/icon:scale-100 group-data-[open=true]/icon:opacity-100 group-data-[open=true]/icon:blur-none">
-				{icons.close}
-			</span>
-		</span>
-	);
-}
 
 const EditorToolbar = memo(function EditorToolbar({
 	tool,
 	onToolChange,
 	active,
-	onCopyCode,
 	onCopyPrompt,
+	onDone,
 	settings,
 	onSettingChange,
 	onResetPath,
@@ -103,8 +85,8 @@ const EditorToolbar = memo(function EditorToolbar({
 	tool: Tool;
 	onToolChange: (tool: Tool) => void;
 	active: boolean;
-	onCopyCode: () => Promise<boolean>;
 	onCopyPrompt: () => Promise<boolean>;
+	onDone: () => void;
 	settings: CarouselSettings;
 	onSettingChange: SettingChange;
 	onResetPath: () => void;
@@ -135,43 +117,46 @@ const EditorToolbar = memo(function EditorToolbar({
 			]}
 			openPanel={panel && `editor-${panel}`}
 			onPanelClose={close}
+			end={
+				<>
+				<ToolbarButton tooltip="Reset path" onClick={onResetPath}>
+					{icons.reset}
+				</ToolbarButton>
+				<ToolbarButton
+					tooltip="Keyboard shortcuts"
+					shortcut="?"
+					aria-expanded={panel === "shortcuts"}
+					aria-controls="editor-shortcuts"
+					onClick={() => toggle("shortcuts")}
+				>
+					{icons.shortcuts}
+				</ToolbarButton>
+				<ToolbarButton
+					tooltip="Settings"
+					aria-expanded={panel === "settings"}
+					aria-controls="editor-settings"
+					onClick={() => toggle("settings")}
+				>
+					{icons.settings}
+				</ToolbarButton>
+				<ToolbarDivider />
+				<ToolbarButton
+					aria-keyshortcuts="d"
+					onClick={onDone}
+					className="ml-0.5 rounded-lg bg-white px-3 text-neutral-950 hover:bg-neutral-200 hover:text-neutral-950 active:bg-neutral-300 sm:px-3"
+				>
+					Done
+				</ToolbarButton>
+				</>
+			}
 		>
 			<ToolbarDivider />
 			<CopyButton
 				toolbar
-				label="Export"
-				aria-label="Export code"
-				icon={icons.export}
-				onCopy={onCopyCode}
-			/>
-			<CopyButton
-				toolbar
-				label="Prompt"
-				aria-label="Copy prompt"
-				icon={icons.prompt}
+				label="Copy setup prompt"
+				icon={icons.copy}
 				onCopy={onCopyPrompt}
 			/>
-			<ToolbarDivider />
-			<ToolbarButton tooltip="Reset path" onClick={onResetPath}>
-				{icons.reset}
-			</ToolbarButton>
-			<ToolbarButton
-				tooltip={panel === "shortcuts" ? "Close shortcuts" : "Keyboard shortcuts"}
-				shortcut="?"
-				aria-expanded={panel === "shortcuts"}
-				aria-controls="editor-shortcuts"
-				onClick={() => toggle("shortcuts")}
-			>
-				<MorphToClose open={panel === "shortcuts"} icon={icons.shortcuts} />
-			</ToolbarButton>
-			<ToolbarButton
-				tooltip={panel === "settings" ? "Close settings" : "Settings"}
-				aria-expanded={panel === "settings"}
-				aria-controls="editor-settings"
-				onClick={() => toggle("settings")}
-			>
-				<MorphToClose open={panel === "settings"} icon={icons.settings} />
-			</ToolbarButton>
 		</Toolbar>
 	);
 });
@@ -269,12 +254,9 @@ function dialSettings(values: Record<string, unknown>) {
 
 export function EditorApp({
 	prompt,
-	source,
 }: {
 	/** The recreate prompt; the current path is appended when copied. */
 	prompt: string;
-	/** path-carousel.tsx; copied code is this plus the current path. */
-	source: string;
 }) {
 	const [points, setPoints] = useState<BezierPoint[]>(() => initialPoints());
 	// Point drags render right away, in the same frame as the pointer move, so
@@ -412,10 +394,14 @@ export function EditorApp({
 			return false;
 		}
 	};
-	const copyCode = () =>
-		copyText(exportCode(points, dialSettings(dial.values), source));
 	const copyPrompt = () =>
-		copyText(exportPrompt(prompt, points, dialSettings(dial.values)));
+		copyText(
+			exportPrompt(prompt, points, dialSettings(dial.values), {
+				position: PRESENTATION_CAMERA,
+				target: [0, 0, 0],
+				fov: 44,
+			}),
+		);
 
 	const dial = useDialKitController(
 		"3D Path Carousel",
@@ -454,7 +440,7 @@ export function EditorApp({
 			loop: DEFAULT_SETTINGS.loop,
 			linkedHandles: DEFAULT_SETTINGS.linkedHandles,
 			snap: DEFAULT_SETTINGS.snap,
-			copyCode: { type: "action", label: "Copy code" },
+			copyPrompt: { type: "action", label: "Copy setup prompt" },
 			deletePoint: { type: "action", label: "Delete selected point" },
 			undo: { type: "action", label: "Undo" },
 			shuffle: { type: "action", label: "Shuffle path" },
@@ -464,8 +450,7 @@ export function EditorApp({
 		},
 		{
 			onAction: (action) => {
-				if (action === "copyCode")
-					void copyCode();
+				if (action === "copyPrompt") void copyPrompt();
 				if (action === "shuffle") {
 					remember();
 					setPoints(initialPoints(++seed.current));
@@ -686,9 +671,9 @@ export function EditorApp({
 		loop: dial.values.loop,
 	};
 
-	const stableCopyCode = useStableCallback(copyCode);
 	const stableCopyPrompt = useStableCallback(copyPrompt);
 	const stableResetPath = useStableCallback(resetPath);
+	const closeEditor = useStableCallback(() => dial.setValue("debug", false));
 	const openEditor = useStableCallback(() => {
 		if (editorAllowed) dial.setValue("debug", true);
 	});
@@ -821,21 +806,20 @@ export function EditorApp({
 				key={introKey}
 				started={introStarted}
 				hidden={debug}
-				onCopyCode={stableCopyCode}
 				onCopyPrompt={stableCopyPrompt}
 				onEdit={openEditor}
 			/>
 			<footer
 				data-active={debug}
 				inert={!debug}
-				className="absolute bottom-3 left-1/2 z-[3] -translate-x-1/2 font-[family-name:var(--font-funnel)] transition-[opacity,visibility] duration-200 data-[active=false]:invisible data-[active=false]:opacity-0 motion-reduce:transition-none sm:bottom-5"
+				className="absolute bottom-3 left-1/2 z-[3] -translate-x-1/2 font-[family-name:var(--font-funnel)] transition-[opacity,visibility,translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=false]:invisible data-[active=false]:translate-y-3 data-[active=false]:opacity-0 data-[active=false]:duration-200 data-[active=true]:delay-100 motion-reduce:transition-none sm:bottom-5"
 			>
 				<EditorToolbar
 					tool={held.current?.from ?? tool}
 					onToolChange={setTool}
 					active={debug}
-					onCopyCode={stableCopyCode}
 					onCopyPrompt={stableCopyPrompt}
+					onDone={closeEditor}
 					settings={panelSettings}
 					onSettingChange={changeSetting}
 					onResetPath={stableResetPath}
@@ -843,17 +827,6 @@ export function EditorApp({
 					onPanelChange={setPanel}
 				/>
 			</footer>
-			{/* Leaves the editor; top-right, as the camera preview holds the top-left. */}
-			<Button
-				size="pill"
-				data-active={debug}
-				inert={!debug}
-				aria-keyshortcuts="d"
-				onClick={() => dial.setValue("debug", false)}
-				className="absolute top-3 right-3 z-[3] border-black bg-black px-4 font-[family-name:var(--font-funnel)] text-white transition-[opacity,visibility,background-color] duration-200 hover:bg-neutral-800 data-[active=false]:invisible data-[active=false]:opacity-0 motion-reduce:transition-none sm:top-5 sm:right-5"
-			>
-				Done
-			</Button>
 			{message && (
 				<p
 					role="status"

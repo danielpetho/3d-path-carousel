@@ -10,6 +10,8 @@ import {
 import {
 	BubbleChatIcon,
 	Cancel01Icon,
+	Copy01Icon,
+	GithubIcon,
 	HelpCircleIcon,
 	PencilEdit02Icon,
 	Refresh01Icon,
@@ -42,6 +44,8 @@ export const icons = {
 	reset: icon(Refresh01Icon, "size-4.5 -scale-x-100"),
 	settings: icon(SlidersHorizontalIcon, "size-4.5"),
 	close: icon(Cancel01Icon, "size-4.5"),
+	copy: icon(Copy01Icon, "size-4.5"),
+	github: icon(GithubIcon),
 	check: icon(Tick02Icon),
 };
 
@@ -55,7 +59,7 @@ export function CopyButton({
 }: Omit<ComponentProps<typeof Button>, "onClick" | "children"> & {
 	label: string;
 	icon: ReactNode;
-	/** Inside the editor toolbar, where the label is hidden on small screens. */
+	/** Inside the editor toolbar: icon only, with the label as its tooltip. */
 	toolbar?: boolean;
 	onCopy: () => Promise<boolean>;
 }) {
@@ -87,25 +91,20 @@ export function CopyButton({
 				<span className={swap(!copied)}>{icon}</span>
 				<span className={swap(copied)}>{icons.check}</span>
 			</span>
-			{toolbar ? (
-				// The hidden labels hold the width, so the centered bar never shifts.
-				<span className="hidden justify-items-start sm:grid">
-					<span className="invisible col-start-1 row-start-1">{label}</span>
-					<span className="invisible col-start-1 row-start-1" aria-hidden="true">
-						Copied
-					</span>
-					<span className="col-start-1 row-start-1">{morph}</span>
-				</span>
-			) : (
-				morph
-			)}
+			{!toolbar && morph}
 			<span className="sr-only" aria-live="polite">
 				{copied ? `${label}: copied` : ""}
 			</span>
 		</>
 	);
 	return toolbar ? (
-		<ToolbarButton aria-label={label} {...props} onClick={onClick}>
+		<ToolbarButton
+			tooltip={copied ? "Copied" : label}
+			size="icon-lg"
+			className="px-0 sm:px-0"
+			{...props}
+			onClick={onClick}
+		>
 			{content}
 		</ToolbarButton>
 	) : (

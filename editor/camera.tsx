@@ -1,14 +1,34 @@
 import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import {
+	type ComponentRef,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+	type RefObject,
+} from "react";
 import { MOUSE, type PerspectiveCamera, TOUCH, Vector3 } from "three";
-import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import type { Tool } from "@/components/toolbar";
+import type { Tool } from "./path";
+
+type OrbitControlsImpl = ComponentRef<typeof OrbitControls>;
+type Vec3 = [number, number, number];
+/** Where a camera sits and what it looks at. */
+export type CameraView = { position: Vec3; target: Vec3 };
 
 export const PRESENTATION_CAMERA: [number, number, number] = [0, 3, 16];
 
 export const EDITOR_CAMERA: [number, number, number] = [22, 15, 24];
 export const EDITOR_TARGET: [number, number, number] = [6, 3, 5];
+
+const DEFAULT_PRESENTATION: CameraView = {
+	position: PRESENTATION_CAMERA,
+	target: [0, 0, 0],
+};
+const DEFAULT_EDITOR: CameraView = {
+	position: EDITOR_CAMERA,
+	target: EDITOR_TARGET,
+};
 
 // The same keys and buttons move the camera in every tool: right-drag orbits,
 // middle-drag pans, scroll zooms. The left button belongs to the tool (box select
@@ -31,8 +51,14 @@ export function CarouselCamera({
 	transitioning,
 	tool = "move",
 	resetKey = 0,
+	presentation = DEFAULT_PRESENTATION,
+	editor = DEFAULT_EDITOR,
 }: {
 	debug: boolean;
+	/** The view the carousel is shown from, flown back to when editing ends. */
+	presentation?: CameraView;
+	/** The editor's starting view, and where Reset view returns. */
+	editor?: CameraView;
 	/** Change it to fly back to the original editor view. */
 	resetKey?: number;
 	transitioning?: RefObject<boolean>;
@@ -43,9 +69,11 @@ export function CarouselCamera({
 	const previousDebug = useRef(debug);
 	const initialized = useRef(false);
 	const editorView = useRef({
-		position: new Vector3(...EDITOR_CAMERA),
-		target: new Vector3(...EDITOR_TARGET),
+		position: new Vector3(...editor.position),
+		target: new Vector3(...editor.target),
 	});
+	const views = useRef({ presentation, editor });
+	views.current = { presentation, editor };
 	const flight = useRef<{
 		from: Vector3;
 		to: Vector3;
@@ -99,7 +127,11 @@ export function CarouselCamera({
 				editorView.current.position.clone(),
 				editorView.current.target.clone(),
 			);
-		} else flyTo(new Vector3(...PRESENTATION_CAMERA), new Vector3());
+		} else
+			flyTo(
+				new Vector3(...views.current.presentation.position),
+				new Vector3(...views.current.presentation.target),
+			);
 	}, [debug, camera, flyTo]);
 
 	useEffect(() => {
@@ -107,8 +139,8 @@ export function CarouselCamera({
 		previousReset.current = resetKey;
 		if (!debug || !controls.current) return;
 		editorView.current = {
-			position: new Vector3(...EDITOR_CAMERA),
-			target: new Vector3(...EDITOR_TARGET),
+			position: new Vector3(...views.current.editor.position),
+			target: new Vector3(...views.current.editor.target),
 		};
 		flyTo(
 			editorView.current.position.clone(),
