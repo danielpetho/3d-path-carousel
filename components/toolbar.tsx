@@ -47,7 +47,7 @@ const ToolbarActive = createContext(true);
 export function ToolbarButton({
 	tooltip,
 	shortcut,
-	size = "lg",
+	size = "default",
 	className,
 	...props
 }: ComponentProps<typeof Button> & { tooltip?: string; shortcut?: string }) {
@@ -60,7 +60,7 @@ export function ToolbarButton({
 					size={size}
 					className={cn(
 						// Gray icons on black; hover lifts to white, pressed and selected get a faint fill.
-						"min-w-9 px-2 text-neutral-400 hover:bg-white/8 hover:text-white active:bg-white/12 aria-expanded:bg-white/12 aria-expanded:text-white aria-pressed:bg-white/12 aria-pressed:text-white sm:px-2.5",
+						"min-w-8 px-2 text-neutral-400 [&_svg]:size-4 hover:bg-white/8 hover:text-white active:bg-white/12 aria-expanded:bg-white/12 aria-expanded:text-white aria-pressed:bg-white/12 aria-pressed:text-white sm:px-2.5",
 						className,
 					)}
 				/>
@@ -182,7 +182,7 @@ export function Toolbar({
 							? { width: panelOpen ? panelWidth : `${rowWidth}px` }
 							: undefined
 					}
-					className="overflow-hidden rounded-xl bg-neutral-950 shadow-[0_4px_16px_-4px_rgb(0_0_0/0.3)] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+					className="overflow-hidden rounded-[11px] bg-neutral-950 shadow-[0_4px_16px_-4px_rgb(0_0_0/0.3)] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
 				>
 					{panels.length > 0 && (
 						// Always at the open width and centered, so it is revealed, not reflowed, as the bar widens.
@@ -195,7 +195,7 @@ export function Toolbar({
 						>
 							<div ref={content} className="relative">
 								{/* Stays put while panels crossfade beneath it. */}
-								<div className="flex h-11 items-center justify-end px-1.5 pt-1.5">
+								<div className="flex h-9 items-center justify-end px-1 pt-1">
 									<Button
 										variant="ghost"
 										size="icon"
@@ -206,7 +206,7 @@ export function Toolbar({
 									>
 										<HugeiconsIcon
 											icon={Cancel01Icon}
-											className="size-4.5"
+											className="size-4"
 											strokeWidth={1.8}
 										/>
 									</Button>
@@ -224,7 +224,7 @@ export function Toolbar({
 											data-current={current}
 											data-visible={visible}
 											// The current panel sets the height; the others sit on top of it while they fade.
-											className="max-h-[min(60dvh,440px)] translate-y-1 scale-[0.98] overflow-y-auto overscroll-contain px-3 pt-0.5 pb-3 opacity-0 blur-[4px] transition-[opacity,filter,translate,scale] duration-200 ease-out [scrollbar-color:rgb(255_255_255/0.15)_transparent] [scrollbar-width:thin] data-[current=false]:absolute data-[current=false]:inset-x-0 data-[current=false]:top-11 data-[visible=true]:translate-y-0 data-[visible=true]:scale-100 data-[visible=true]:opacity-100 data-[visible=true]:blur-none data-[visible=true]:delay-75 motion-reduce:transition-none"
+											className="max-h-[min(60dvh,440px)] translate-y-1 scale-[0.98] overflow-y-auto overscroll-contain px-3 pt-0.5 pb-3 opacity-0 blur-[4px] transition-[opacity,filter,translate,scale] duration-200 ease-out [scrollbar-color:rgb(255_255_255/0.15)_transparent] [scrollbar-width:thin] data-[current=false]:absolute data-[current=false]:inset-x-0 data-[current=false]:top-9 data-[visible=true]:translate-y-0 data-[visible=true]:scale-100 data-[visible=true]:opacity-100 data-[visible=true]:blur-none data-[visible=true]:delay-75 motion-reduce:transition-none"
 										>
 											{panel.content}
 										</div>
@@ -244,7 +244,7 @@ export function Toolbar({
 								key={item.id}
 								tooltip={item.label}
 								shortcut={item.key}
-								size="icon-lg"
+								size="icon"
 								className="px-0 sm:px-0"
 								aria-pressed={tool === item.id}
 								onClick={() => onChange(item.id)}

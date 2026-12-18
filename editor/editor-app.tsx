@@ -119,11 +119,18 @@ const EditorToolbar = memo(function EditorToolbar({
 			onPanelClose={close}
 			end={
 				<>
-				<ToolbarButton tooltip="Reset path" onClick={onResetPath}>
+				<ToolbarButton
+					tooltip="Reset path"
+					size="icon"
+					className="px-0 sm:px-0"
+					onClick={onResetPath}
+				>
 					{icons.reset}
 				</ToolbarButton>
 				<ToolbarButton
 					tooltip="Keyboard shortcuts"
+					size="icon"
+					className="px-0 sm:px-0"
 					shortcut="?"
 					aria-expanded={panel === "shortcuts"}
 					aria-controls="editor-shortcuts"
@@ -133,6 +140,8 @@ const EditorToolbar = memo(function EditorToolbar({
 				</ToolbarButton>
 				<ToolbarButton
 					tooltip="Settings"
+					size="icon"
+					className="px-0 sm:px-0"
 					aria-expanded={panel === "settings"}
 					aria-controls="editor-settings"
 					onClick={() => toggle("settings")}
@@ -143,7 +152,7 @@ const EditorToolbar = memo(function EditorToolbar({
 				<ToolbarButton
 					aria-keyshortcuts="d"
 					onClick={onDone}
-					className="ml-0.5 rounded-lg bg-white px-3 text-neutral-950 hover:bg-neutral-200 hover:text-neutral-950 active:bg-neutral-300 sm:px-3"
+					className="ml-0.5 rounded-lg bg-neutral-700 px-3 text-white hover:bg-neutral-600 hover:text-white active:bg-neutral-500 sm:px-3"
 				>
 					Done
 				</ToolbarButton>

@@ -85,7 +85,7 @@ export function CopyButton({
 		<>
 			{/* The toolbar's icons are all 18px; the pill buttons keep 16px beside their text. */}
 			<span
-				className={`grid place-items-center ${toolbar ? "[&_svg]:size-4.5" : ""}`}
+				className={`grid place-items-center ${toolbar ? "[&_svg]:size-4" : ""}`}
 				aria-hidden="true"
 			>
 				<span className={swap(!copied)}>{icon}</span>
@@ -100,7 +100,7 @@ export function CopyButton({
 	return toolbar ? (
 		<ToolbarButton
 			tooltip={copied ? "Copied" : label}
-			size="icon-lg"
+			size="icon"
 			className="px-0 sm:px-0"
 			{...props}
 			onClick={onClick}
