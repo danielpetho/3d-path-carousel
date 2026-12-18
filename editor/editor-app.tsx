@@ -6,6 +6,7 @@ import { DialRoot, useDialKitController } from "dialkit";
 import {
 	type ComponentProps,
 	memo,
+	type ReactNode,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -14,8 +15,12 @@ import {
 } from "react";
 import { CopyButton, icons } from "@/components/copy-button";
 import { IntroPanel } from "@/components/intro-panel";
-import { SettingsPopover } from "@/components/settings-popover";
-import { ShortcutsDialog } from "@/components/shortcuts-dialog";
+import {
+	type CarouselSettings,
+	type SettingChange,
+	SettingsPanel,
+} from "@/components/settings-panel";
+import { ShortcutsPanel } from "@/components/shortcuts-panel";
 import { Button } from "@/components/ui/button";
 import {
 	type Tool,
@@ -63,35 +68,73 @@ function useStableCallback<A extends unknown[], R>(fn: (...args: A) => R) {
 	return useCallback((...args: A) => ref.current(...args), []);
 }
 const MemoIntroPanel = memo(IntroPanel);
-const MemoShortcutsDialog = memo(ShortcutsDialog);
+type ToolbarPanel = "settings" | "shortcuts" | null;
 
-type CarouselSettingValues = ComponentProps<typeof SettingsPopover>["values"];
+/** A toolbar icon that blurs and shrinks away as an X blurs and grows in. */
+function MorphToClose({ open, icon }: { open: boolean; icon: ReactNode }) {
+	return (
+		<span
+			data-open={open}
+			className="group/icon grid size-4.5 *:col-start-1 *:row-start-1 *:transition-[opacity,scale,filter] *:duration-200 *:ease-out motion-reduce:*:transition-none"
+		>
+			<span className="blur-none group-data-[open=true]/icon:scale-50 group-data-[open=true]/icon:opacity-0 group-data-[open=true]/icon:blur-[3px]">
+				{icon}
+			</span>
+			<span className="scale-50 opacity-0 blur-[3px] group-data-[open=true]/icon:scale-100 group-data-[open=true]/icon:opacity-100 group-data-[open=true]/icon:blur-none">
+				{icons.close}
+			</span>
+		</span>
+	);
+}
+
 const EditorToolbar = memo(function EditorToolbar({
 	tool,
 	onToolChange,
 	active,
 	onCopyCode,
 	onCopyPrompt,
-	count,
-	size,
-	speed,
-	loop,
-	snap,
+	settings,
 	onSettingChange,
 	onResetPath,
-	onOpenShortcuts,
-}: CarouselSettingValues & {
+	panel,
+	onPanelChange,
+}: {
 	tool: Tool;
 	onToolChange: (tool: Tool) => void;
 	active: boolean;
 	onCopyCode: () => Promise<boolean>;
 	onCopyPrompt: () => Promise<boolean>;
-	onSettingChange: ComponentProps<typeof SettingsPopover>["onChange"];
+	settings: CarouselSettings;
+	onSettingChange: SettingChange;
 	onResetPath: () => void;
-	onOpenShortcuts: () => void;
+	panel: ToolbarPanel;
+	onPanelChange: (panel: ToolbarPanel) => void;
 }) {
+	const close = useCallback(() => onPanelChange(null), [onPanelChange]);
+	const toggle = (next: Exclude<ToolbarPanel, null>) =>
+		onPanelChange(panel === next ? null : next);
 	return (
-		<Toolbar tool={tool} onChange={onToolChange} active={active}>
+		<Toolbar
+			tool={tool}
+			onChange={onToolChange}
+			active={active}
+			panels={[
+				{
+					id: "editor-settings",
+					label: "Settings",
+					content: (
+						<SettingsPanel values={settings} onChange={onSettingChange} />
+					),
+				},
+				{
+					id: "editor-shortcuts",
+					label: "Keyboard shortcuts",
+					content: <ShortcutsPanel />,
+				},
+			]}
+			openPanel={panel && `editor-${panel}`}
+			onPanelClose={close}
+		>
 			<ToolbarDivider />
 			<CopyButton
 				toolbar
@@ -108,20 +151,25 @@ const EditorToolbar = memo(function EditorToolbar({
 				onCopy={onCopyPrompt}
 			/>
 			<ToolbarDivider />
-			<SettingsPopover
-				values={{ count, size, speed, loop, snap }}
-				onChange={onSettingChange}
-			/>
 			<ToolbarButton tooltip="Reset path" onClick={onResetPath}>
 				{icons.reset}
 			</ToolbarButton>
 			<ToolbarButton
-				tooltip="Keyboard shortcuts"
+				tooltip={panel === "shortcuts" ? "Close shortcuts" : "Keyboard shortcuts"}
 				shortcut="?"
-				aria-haspopup="dialog"
-				onClick={onOpenShortcuts}
+				aria-expanded={panel === "shortcuts"}
+				aria-controls="editor-shortcuts"
+				onClick={() => toggle("shortcuts")}
 			>
-				{icons.shortcuts}
+				<MorphToClose open={panel === "shortcuts"} icon={icons.shortcuts} />
+			</ToolbarButton>
+			<ToolbarButton
+				tooltip={panel === "settings" ? "Close settings" : "Settings"}
+				aria-expanded={panel === "settings"}
+				aria-controls="editor-settings"
+				onClick={() => toggle("settings")}
+			>
+				<MorphToClose open={panel === "settings"} icon={icons.settings} />
 			</ToolbarButton>
 		</Toolbar>
 	);
@@ -326,9 +374,9 @@ export function EditorApp({
 		dial.setValue("loop", true);
 		setTool("move");
 	};
-	const [shortcutsOpen, setShortcutsOpen] = useState(false);
+	// Settings or shortcuts, shown by growing the toolbar.
+	const [panel, setPanel] = useState<ToolbarPanel>(null);
 	const [devPanel, setDevPanel] = useState(false);
-	const openShortcuts = useCallback(() => setShortcutsOpen(true), []);
 	const remove = () => {
 		if (!selection) return;
 		const indices = new Set(selections.map((s) => s.index));
@@ -485,6 +533,10 @@ export function EditorApp({
 		[optionsKey],
 	);
 	const debug = dial.values.debug;
+	// Leaving the editor closes the toolbar panel, so it opens collapsed next time.
+	useEffect(() => {
+		if (!debug) setPanel(null);
+	}, [debug]);
 	// The pen continues from the first point when it is selected, else from the last.
 	const penEnd: PenEnd =
 		!dial.values.loop && selection?.index === 0 && points.length > 1
@@ -499,7 +551,6 @@ export function EditorApp({
 				(target.matches("input, textarea, select") || target.isContentEditable)
 			)
 				return;
-			if (shortcutsOpen) return;
 			const holdKey =
 				event.code === "Space" ? "Space" : event.key === "Alt" ? "Alt" : null;
 			if (debug && holdKey) {
@@ -511,7 +562,7 @@ export function EditorApp({
 			}
 			if (debug && event.key === "?") {
 				event.preventDefault();
-				openShortcuts();
+				setPanel((open) => (open === "shortcuts" ? null : "shortcuts"));
 				return;
 			}
 			if (
@@ -632,14 +683,34 @@ export function EditorApp({
 	const stableCopyPrompt = useStableCallback(copyPrompt);
 	const stableResetPath = useStableCallback(resetPath);
 	const openEditor = useStableCallback(() => dial.setValue("debug", true));
-	const changeSetting = useStableCallback<
-		Parameters<ComponentProps<typeof SettingsPopover>["onChange"]>,
+	const changeSetting: SettingChange = useStableCallback<
+		[keyof CarouselSettings, CarouselSettings[keyof CarouselSettings]],
 		void
 	>((key, value) => {
 		// Closing or opening the path is undoable, like the pen's close.
 		if (key === "loop") remember();
-		dial.setValue(key, value);
+		dial.setValue(NESTED_SETTINGS[key] ?? key, value);
 	});
+	const panelSettingsKey = JSON.stringify({
+		count: settings.count,
+		size: settings.size,
+		speed: settings.speed,
+		loop: settings.loop,
+		snap: settings.snap,
+		rotation: settings.rotation,
+		imageDepth: settings.imageDepth,
+		roundness: settings.roundness,
+		glass: settings.glass,
+		glassBlur: settings.glassBlur,
+		glassEdge: settings.glassEdge,
+		glassFade: settings.glassFade,
+		glassSheen: settings.glassSheen,
+	} satisfies CarouselSettings);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: keyed by value.
+	const panelSettings = useMemo(
+		() => JSON.parse(panelSettingsKey) as CarouselSettings,
+		[panelSettingsKey],
+	);
 
 	return (
 		<main className="relative h-dvh overflow-hidden overscroll-none bg-white font-satoshi">
@@ -756,14 +827,11 @@ export function EditorApp({
 					active={debug}
 					onCopyCode={stableCopyCode}
 					onCopyPrompt={stableCopyPrompt}
-					count={dial.values.count}
-					size={dial.values.size}
-					speed={dial.values.speed}
-					loop={dial.values.loop}
-					snap={dial.values.snap}
+					settings={panelSettings}
 					onSettingChange={changeSetting}
 					onResetPath={stableResetPath}
-					onOpenShortcuts={openShortcuts}
+					panel={panel}
+					onPanelChange={setPanel}
 				/>
 			</footer>
 			{/* Leaves the editor; top-right, as the camera preview holds the top-left. */}
@@ -777,10 +845,6 @@ export function EditorApp({
 			>
 				Done
 			</Button>
-			<MemoShortcutsDialog
-				open={shortcutsOpen}
-				onOpenChange={setShortcutsOpen}
-			/>
 			{message && (
 				<p
 					role="status"

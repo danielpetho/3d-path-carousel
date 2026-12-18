@@ -9,9 +9,11 @@ import {
 } from "react";
 import {
 	BubbleChatIcon,
+	Cancel01Icon,
 	HelpCircleIcon,
 	PencilEdit02Icon,
 	Refresh01Icon,
+	SlidersHorizontalIcon,
 	Share03Icon,
 	Tick02Icon,
 } from "@hugeicons/core-free-icons";
@@ -38,6 +40,8 @@ export const icons = {
 	edit: icon(PencilEdit02Icon),
 	shortcuts: icon(HelpCircleIcon, "size-4.5"),
 	reset: icon(Refresh01Icon, "size-4.5 -scale-x-100"),
+	settings: icon(SlidersHorizontalIcon, "size-4.5"),
+	close: icon(Cancel01Icon, "size-4.5"),
 	check: icon(Tick02Icon),
 };
 
@@ -75,7 +79,11 @@ export function CopyButton({
 	);
 	const content = (
 		<>
-			<span className="grid place-items-center" aria-hidden="true">
+			{/* The toolbar's icons are all 18px; the pill buttons keep 16px beside their text. */}
+			<span
+				className={`grid place-items-center ${toolbar ? "[&_svg]:size-4.5" : ""}`}
+				aria-hidden="true"
+			>
 				<span className={swap(!copied)}>{icon}</span>
 				<span className={swap(copied)}>{icons.check}</span>
 			</span>

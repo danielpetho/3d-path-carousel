@@ -1,12 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-	Dialog,
-	DialogContent,
-	DialogHeader,
-	DialogTitle,
-} from "@/components/ui/dialog";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 
 type Row = { keys: string[][]; label: string };
@@ -58,62 +52,48 @@ const groups = (mod: string): Group[] => [
 	},
 ];
 
-export function ShortcutsDialog({
-	open,
-	onOpenChange,
-}: {
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
-}) {
+/** Every editor shortcut, shown inside the toolbar when it grows open. */
+export function ShortcutsPanel() {
 	const [mod, setMod] = useState("Ctrl");
 	useEffect(() => {
 		if (/Mac|iPhone|iPad/.test(navigator.userAgent)) setMod("⌘");
 	}, []);
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] font-satoshi sm:max-w-md">
-				<DialogHeader>
-					<DialogTitle>Keyboard shortcuts</DialogTitle>
-				</DialogHeader>
-				<div className="-mx-4 flex flex-col gap-4 overflow-y-auto overscroll-contain px-4">
-					{groups(mod).map((group) => (
-						<section key={group.title}>
-							<h3 className="mb-1 text-xs font-medium text-muted-foreground">
-								{group.title}
-							</h3>
-							<dl>
-								{group.rows.map((row) => (
-									<div
-										key={row.label}
-										className="flex items-center justify-between gap-4 border-b-[0.5px] py-2 last:border-b-0"
-									>
-										<dt>{row.label}</dt>
-										<dd className="flex shrink-0 items-center gap-1.5">
-											{row.keys.map((combo, index) => (
-												<span
-													key={combo.join("+")}
-													className="flex items-center gap-1.5"
-												>
-													{index > 0 && (
-														<span className="text-xs text-muted-foreground">
-															or
-														</span>
-													)}
-													<KbdGroup>
-														{combo.map((key) => (
-															<Kbd key={key}>{key}</Kbd>
-														))}
-													</KbdGroup>
-												</span>
-											))}
-										</dd>
-									</div>
-								))}
-							</dl>
-						</section>
-					))}
-				</div>
-			</DialogContent>
-		</Dialog>
+		<div className="flex flex-col gap-4 font-[family-name:var(--font-funnel)] text-white">
+			{groups(mod).map((group) => (
+				<section key={group.title} className="flex flex-col gap-2">
+					<h3 className="px-1 text-xs text-neutral-500">{group.title}</h3>
+					<dl className="flex flex-col">
+						{group.rows.map((row) => (
+							<div
+								key={row.label}
+								className="flex min-h-9 items-center justify-between gap-4 border-b border-white/[0.06] py-1.5 pr-1 pl-1 text-[13px] font-medium last:border-b-0"
+							>
+								<dt className="text-white/70">{row.label}</dt>
+								<dd className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+									{row.keys.map((combo, index) => (
+										<span key={combo.join("+")} className="flex items-center gap-1.5">
+											{index > 0 && (
+												<span className="text-xs text-white/35">or</span>
+											)}
+											<KbdGroup>
+												{combo.map((key) => (
+													<Kbd
+														key={key}
+														className="h-6 min-w-6 rounded-md bg-white/10 px-1.5 font-[system-ui] text-xs text-white/80"
+													>
+														{key}
+													</Kbd>
+												))}
+											</KbdGroup>
+										</span>
+									))}
+								</dd>
+							</div>
+						))}
+					</dl>
+				</section>
+			))}
+		</div>
 	);
 }
