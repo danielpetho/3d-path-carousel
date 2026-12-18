@@ -10,8 +10,8 @@ import {
 import {
 	BubbleChatIcon,
 	HelpCircleIcon,
-	Home01Icon,
 	PencilEdit02Icon,
+	Refresh01Icon,
 	Share03Icon,
 	Tick02Icon,
 } from "@hugeicons/core-free-icons";
@@ -37,7 +37,7 @@ export const icons = {
 	prompt: icon(BubbleChatIcon),
 	edit: icon(PencilEdit02Icon),
 	shortcuts: icon(HelpCircleIcon, "size-4.5"),
-	reset: icon(Home01Icon, "size-4.5"),
+	reset: icon(Refresh01Icon, "size-4.5 -scale-x-100"),
 	check: icon(Tick02Icon),
 };
 

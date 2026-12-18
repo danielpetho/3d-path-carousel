@@ -34,7 +34,7 @@ export function IntroPanel({
 			data-intro={started ? "started" : "waiting"}
 			data-hidden={hidden}
 			inert={hidden}
-			className="pointer-events-none absolute inset-x-6 top-[80%] z-[2] flex flex-col -translate-y-1/2 items-center text-center font-[family-name:var(--font-funnel)] transition-[opacity,visibility] duration-200 data-[hidden=true]:invisible data-[hidden=true]:opacity-0 motion-reduce:transition-none"
+			className="pointer-events-none absolute inset-x-6 top-[28%] z-[2] flex flex-col -translate-y-1/2 items-center text-center font-[family-name:var(--font-funnel)] transition-[opacity,visibility] duration-200 data-[hidden=true]:invisible data-[hidden=true]:opacity-0 motion-reduce:transition-none"
 		>
 			<h1
 				className="path-intro text-xl font-medium tracking-tight text-neutral-950 min-[761px]:text-2xl"

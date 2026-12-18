@@ -5,6 +5,7 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { DialRoot, useDialKitController } from "dialkit";
 import {
 	type ComponentProps,
+	memo,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -30,9 +31,10 @@ import {
 	type PathSamples,
 	samplePath,
 } from "@/path-carousel/path-carousel";
+import { flushSync } from "react-dom";
+import type { Vector3 } from "three";
 import { CarouselCamera, PRESENTATION_CAMERA } from "./camera";
 import { PresentationCameraMarker } from "./camera-marker";
-import type { Vector3 } from "three";
 import { PathEditor } from "./editor";
 import type { PenEnd } from "./pen-tool";
 import { exportCode, exportPrompt, settingsToOptions } from "./export-code";
@@ -52,6 +54,78 @@ import {
 	STORAGE_KEY,
 	type Settings,
 } from "./persistence";
+
+// Moving a point re-renders the editor every frame, so the UI around the canvas
+// is memoized and its callbacks keep the same identity between renders.
+function useStableCallback<A extends unknown[], R>(fn: (...args: A) => R) {
+	const ref = useRef(fn);
+	ref.current = fn;
+	return useCallback((...args: A) => ref.current(...args), []);
+}
+const MemoIntroPanel = memo(IntroPanel);
+const MemoShortcutsDialog = memo(ShortcutsDialog);
+
+type CarouselSettingValues = ComponentProps<typeof SettingsPopover>["values"];
+const EditorToolbar = memo(function EditorToolbar({
+	tool,
+	onToolChange,
+	active,
+	onCopyCode,
+	onCopyPrompt,
+	count,
+	size,
+	speed,
+	loop,
+	snap,
+	onSettingChange,
+	onResetPath,
+	onOpenShortcuts,
+}: CarouselSettingValues & {
+	tool: Tool;
+	onToolChange: (tool: Tool) => void;
+	active: boolean;
+	onCopyCode: () => Promise<boolean>;
+	onCopyPrompt: () => Promise<boolean>;
+	onSettingChange: ComponentProps<typeof SettingsPopover>["onChange"];
+	onResetPath: () => void;
+	onOpenShortcuts: () => void;
+}) {
+	return (
+		<Toolbar tool={tool} onChange={onToolChange} active={active}>
+			<ToolbarDivider />
+			<CopyButton
+				toolbar
+				label="Export"
+				aria-label="Export code"
+				icon={icons.export}
+				onCopy={onCopyCode}
+			/>
+			<CopyButton
+				toolbar
+				label="Prompt"
+				aria-label="Copy prompt"
+				icon={icons.prompt}
+				onCopy={onCopyPrompt}
+			/>
+			<ToolbarDivider />
+			<SettingsPopover
+				values={{ count, size, speed, loop, snap }}
+				onChange={onSettingChange}
+			/>
+			<ToolbarButton tooltip="Reset path" onClick={onResetPath}>
+				{icons.reset}
+			</ToolbarButton>
+			<ToolbarButton
+				tooltip="Keyboard shortcuts"
+				shortcut="?"
+				aria-haspopup="dialog"
+				onClick={onOpenShortcuts}
+			>
+				{icons.shortcuts}
+			</ToolbarButton>
+		</Toolbar>
+	);
+});
 
 /** Narrow screens pull the camera back so the path stays in view. */
 function FitZoom() {
@@ -154,30 +228,13 @@ export function EditorApp({
 	source: string;
 }) {
 	const [points, setPoints] = useState<BezierPoint[]>(() => initialPoints());
-	// Point drags update at most once per frame.
-	const queuedPoints = useRef<BezierPoint[] | null>(null);
-	const pointFrame = useRef<number | null>(null);
-	const flushPoints = useCallback(() => {
-		if (pointFrame.current !== null) cancelAnimationFrame(pointFrame.current);
-		pointFrame.current = null;
-		const next = queuedPoints.current;
-		queuedPoints.current = null;
-		if (next) setPoints(next);
-	}, []);
+	// Point drags render right away, in the same frame as the pointer move, so
+	// the curve and handles stay under the cursor instead of trailing a frame.
 	const updatePoints = useCallback(
-		(next: BezierPoint[]) => {
-			queuedPoints.current = next;
-			if (pointFrame.current === null)
-				pointFrame.current = requestAnimationFrame(flushPoints);
-		},
-		[flushPoints],
-	);
-	useEffect(
-		() => () => {
-			if (pointFrame.current !== null) cancelAnimationFrame(pointFrame.current);
-		},
+		(next: BezierPoint[]) => flushSync(() => setPoints(next)),
 		[],
 	);
+	const flushPoints = useCallback(() => {}, []);
 
 	const [selections, setSelections] = useState<Selection[]>([]);
 	const selection = selections.at(-1) ?? null;
@@ -200,15 +257,22 @@ export function EditorApp({
 		if (history.current.length > 80) history.current.shift();
 	};
 	const undo = () => {
-		if (pointFrame.current !== null) cancelAnimationFrame(pointFrame.current);
-		pointFrame.current = null;
-		queuedPoints.current = null;
 		const previous = history.current.pop();
 		if (previous) {
 			setPoints(previous.points);
 			if (previous.loop !== dial.values.loop) dial.setValue("loop", previous.loop);
 			setSelection(null);
 		}
+	};
+	// Starts the path over from the default one. Undo brings your edits back.
+	const resetPath = () => {
+		remember();
+		setPoints(initialPoints());
+		if (dial.values.loop !== DEFAULT_SETTINGS.loop)
+			dial.setValue("loop", DEFAULT_SETTINGS.loop);
+		setSelection(null);
+		setTool("move");
+		resetView();
 	};
 	const insert = (index: number, t: number) => {
 		remember();
@@ -264,7 +328,7 @@ export function EditorApp({
 	};
 	const [shortcutsOpen, setShortcutsOpen] = useState(false);
 	const [devPanel, setDevPanel] = useState(false);
-	const openShortcuts = () => setShortcutsOpen(true);
+	const openShortcuts = useCallback(() => setShortcutsOpen(true), []);
 	const remove = () => {
 		if (!selection) return;
 		const indices = new Set(selections.map((s) => s.index));
@@ -412,7 +476,14 @@ export function EditorApp({
 		() => samplePath(buildPath(points, dial.values.loop)),
 		[points, dial.values.loop],
 	);
-	const options = settingsToOptions(settings);
+	// Stable between renders unless a setting changes, so dragging a point doesn't
+	// re-render every card.
+	const optionsKey = JSON.stringify(settingsToOptions(settings));
+	// biome-ignore lint/correctness/useExhaustiveDependencies: keyed by value.
+	const options = useMemo(
+		() => JSON.parse(optionsKey) as PathCarouselOptions,
+		[optionsKey],
+	);
 	const debug = dial.values.debug;
 	// The pen continues from the first point when it is selected, else from the last.
 	const penEnd: PenEnd =
@@ -557,6 +628,19 @@ export function EditorApp({
 		loop: dial.values.loop,
 	};
 
+	const stableCopyCode = useStableCallback(copyCode);
+	const stableCopyPrompt = useStableCallback(copyPrompt);
+	const stableResetPath = useStableCallback(resetPath);
+	const openEditor = useStableCallback(() => dial.setValue("debug", true));
+	const changeSetting = useStableCallback<
+		Parameters<ComponentProps<typeof SettingsPopover>["onChange"]>,
+		void
+	>((key, value) => {
+		// Closing or opening the path is undoable, like the pen's close.
+		if (key === "loop") remember();
+		dial.setValue(key, value);
+	});
+
 	return (
 		<main className="relative h-dvh overflow-hidden overscroll-none bg-white font-satoshi">
 			<input
@@ -653,66 +737,34 @@ export function EditorApp({
 					</Canvas>
 				</aside>
 			)}
-			<IntroPanel
+			<MemoIntroPanel
 				key={introKey}
 				started={introStarted}
 				hidden={debug}
-				onCopyCode={copyCode}
-				onCopyPrompt={copyPrompt}
-				onEdit={() => dial.setValue("debug", true)}
+				onCopyCode={stableCopyCode}
+				onCopyPrompt={stableCopyPrompt}
+				onEdit={openEditor}
 			/>
 			<footer
 				data-active={debug}
 				inert={!debug}
 				className="absolute bottom-3 left-1/2 z-[3] -translate-x-1/2 font-[family-name:var(--font-funnel)] transition-[opacity,visibility] duration-200 data-[active=false]:invisible data-[active=false]:opacity-0 motion-reduce:transition-none sm:bottom-5"
 			>
-				<Toolbar
+				<EditorToolbar
 					tool={held.current?.from ?? tool}
-					onChange={setTool}
+					onToolChange={setTool}
 					active={debug}
-				>
-					<ToolbarDivider />
-					<CopyButton
-						toolbar
-						label="Export"
-						aria-label="Export code"
-						icon={icons.export}
-						onCopy={copyCode}
-					/>
-					<CopyButton
-						toolbar
-						label="Prompt"
-						aria-label="Copy prompt"
-						icon={icons.prompt}
-						onCopy={copyPrompt}
-					/>
-					<ToolbarDivider />
-					<SettingsPopover
-						values={{
-							count: dial.values.count,
-							size: dial.values.size,
-							speed: dial.values.speed,
-							loop: dial.values.loop,
-							snap: dial.values.snap,
-						}}
-						onChange={(key, value) => {
-							// Closing or opening the path is undoable, like the pen's close.
-							if (key === "loop") remember();
-							dial.setValue(key, value);
-						}}
-					/>
-					<ToolbarButton tooltip="Reset view" shortcut="R" onClick={resetView}>
-						{icons.reset}
-					</ToolbarButton>
-					<ToolbarButton
-						tooltip="Keyboard shortcuts"
-						shortcut="?"
-						aria-haspopup="dialog"
-						onClick={openShortcuts}
-					>
-						{icons.shortcuts}
-					</ToolbarButton>
-				</Toolbar>
+					onCopyCode={stableCopyCode}
+					onCopyPrompt={stableCopyPrompt}
+					count={dial.values.count}
+					size={dial.values.size}
+					speed={dial.values.speed}
+					loop={dial.values.loop}
+					snap={dial.values.snap}
+					onSettingChange={changeSetting}
+					onResetPath={stableResetPath}
+					onOpenShortcuts={openShortcuts}
+				/>
 			</footer>
 			{/* Leaves the editor; top-right, as the camera preview holds the top-left. */}
 			<Button
@@ -725,7 +777,7 @@ export function EditorApp({
 			>
 				Done
 			</Button>
-			<ShortcutsDialog
+			<MemoShortcutsDialog
 				open={shortcutsOpen}
 				onOpenChange={setShortcutsOpen}
 			/>

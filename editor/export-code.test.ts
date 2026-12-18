@@ -15,7 +15,7 @@ describe("exportCode", () => {
 		expect(code).not.toContain('from "./path-carousel"');
 		expect(code).toContain("const path: PathPoint[] = [");
 		expect(code.match(/\{ anchor: \[/g)).toHaveLength(project.points.length);
-		expect(code).toContain("count={66}");
+		expect(code).toContain(`count={${DEFAULT_PROJECT.settings.count}}`);
 	});
 });
 
@@ -26,7 +26,7 @@ describe("exportPrompt", () => {
 		const parsed = JSON.parse(json);
 		expect(text.startsWith("Build it.")).toBe(true);
 		expect(parsed.path).toHaveLength(project.points.length);
-		expect(parsed.options.cardSize).toBe(1.3);
+		expect(parsed.options.cardSize).toBe(DEFAULT_PROJECT.settings.size);
 		expect(parsed.loop).toBe(false);
 	});
 });

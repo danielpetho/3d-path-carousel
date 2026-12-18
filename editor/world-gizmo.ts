@@ -28,5 +28,15 @@ export function createWorldGizmo(camera: Camera) {
 	negativeHeads.forEach((head) => {
 		head.removeFromParent();
 	});
+	// Softer, slightly dimmed axis colors; the hovered axis lights up fully.
+	controls.setColors("#f07178", "#6cc98f", "#6b93f0", "#f5b83d");
+	const lib = (
+		controls as unknown as {
+			_gizmo: { materialLib: Record<string, { opacity: number }> };
+		}
+	)._gizmo.materialLib;
+	for (const key of ["xAxis", "yAxis", "zAxis"]) lib[key].opacity = 0.8;
+	for (const key of ["xAxisTransparent", "yAxisTransparent", "zAxisTransparent"])
+		lib[key].opacity = 0.3;
 	return controls;
 }

@@ -877,18 +877,31 @@ export function CarouselScene({
 		if (Math.abs(velocity.current) < 0.00001) velocity.current = 0;
 	});
 
-	const shared: Shared = {
-		options,
-		images,
-		path,
-		phase,
-		hovered,
-		dragging: drag,
-		introStart,
-		reduceMotion,
-		bodyGeometry,
-		bodyMaterials,
-	};
+	// Cards read the path through a ref, so a new path doesn't re-render them.
+	const shared: Shared = useMemo(
+		() => ({
+			options,
+			images,
+			path,
+			phase,
+			hovered,
+			dragging: drag,
+			introStart,
+			reduceMotion,
+			bodyGeometry,
+			bodyMaterials,
+		}),
+		[options, images, bodyGeometry, bodyMaterials],
+	);
+	// The same elements between renders, so React skips the cards entirely.
+	const cards = useMemo(
+		() =>
+			Array.from({ length: shared.options.count }, (_, index) => (
+				// biome-ignore lint/suspicious/noArrayIndexKey: cards are positional.
+				<Card key={index} index={index} shared={shared} />
+			)),
+		[shared],
+	);
 	const fog = options.fog;
 	return (
 		<>
@@ -904,11 +917,7 @@ export function CarouselScene({
 			    never land mid-intro. */}
 			<group visible={showCards}>
 				<Suspense fallback={null}>
-					{images.length > 0 &&
-						Array.from({ length: options.count }, (_, index) => (
-							// biome-ignore lint/suspicious/noArrayIndexKey: cards are positional.
-							<Card key={index} index={index} shared={shared} />
-						))}
+					{images.length > 0 && cards}
 					<IntroClock
 						start={introStart}
 						onStart={onIntroStart}

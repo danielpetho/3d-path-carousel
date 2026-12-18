@@ -1,7 +1,7 @@
 import { OrbitControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { MOUSE, TOUCH, Vector3 } from "three";
+import { MOUSE, type PerspectiveCamera, TOUCH, Vector3 } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import type { Tool } from "@/components/toolbar";
 
@@ -39,7 +39,7 @@ export function CarouselCamera({
 	tool?: Tool;
 }) {
 	const controls = useRef<OrbitControlsImpl>(null!);
-	const { camera } = useThree();
+	const { camera, gl } = useThree();
 	const previousDebug = useRef(debug);
 	const initialized = useRef(false);
 	const editorView = useRef({
@@ -115,6 +115,52 @@ export function CarouselCamera({
 			editorView.current.target.clone(),
 		);
 	}, [resetKey, debug, flyTo]);
+
+	// Trackpads, like Figma: a two-finger swipe pans and a pinch zooms. A mouse
+	// wheel (whole, large steps on one axis) still zooms through OrbitControls.
+	useEffect(() => {
+		const element = gl.domElement;
+		const right = new Vector3();
+		const up = new Vector3();
+		const offset = new Vector3();
+		const onWheel = (event: WheelEvent) => {
+			const orbit = controls.current;
+			if (!orbit?.enabled) return;
+			const mouseWheel =
+				!event.ctrlKey &&
+				(event.deltaMode !== 0 ||
+					(event.deltaX === 0 &&
+						Number.isInteger(event.deltaY) &&
+						Math.abs(event.deltaY) >= 50));
+			if (mouseWheel) return;
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			offset.copy(camera.position).sub(orbit.target);
+			if (event.ctrlKey) {
+				// Pinch arrives as a wheel event with ctrlKey held.
+				const length = Math.min(
+					orbit.maxDistance,
+					Math.max(orbit.minDistance, offset.length() * Math.exp(event.deltaY * 0.01)),
+				);
+				offset.setLength(length);
+				camera.position.copy(orbit.target).add(offset);
+			} else {
+				const fov = (camera as PerspectiveCamera).fov ?? 50;
+				const perPixel =
+					(2 * offset.length() * Math.tan(((fov / 2) * Math.PI) / 180)) /
+					element.clientHeight;
+				right.setFromMatrixColumn(camera.matrix, 0).multiplyScalar(event.deltaX * perPixel);
+				up.setFromMatrixColumn(camera.matrix, 1).multiplyScalar(-event.deltaY * perPixel);
+				const move = right.add(up);
+				camera.position.add(move);
+				orbit.target.add(move);
+			}
+			orbit.update();
+		};
+		// Capture runs before OrbitControls' own wheel listener on the same element.
+		element.addEventListener("wheel", onWheel, { capture: true, passive: false });
+		return () => element.removeEventListener("wheel", onWheel, { capture: true });
+	}, [camera, gl]);
 
 	useFrame((_, delta) => {
 		const animation = flight.current;
