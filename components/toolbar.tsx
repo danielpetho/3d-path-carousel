@@ -1,11 +1,7 @@
 "use client";
 
 import { Toolbar as ToolbarPrimitive } from "@base-ui/react/toolbar";
-import {
-	Cursor02Icon,
-	HandIcon,
-	PenTool03Icon,
-} from "@hugeicons/core-free-icons";
+import { Cursor02Icon, PenTool03Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { cn } from "cn";
 import { type ComponentProps, createContext, type ReactNode, use } from "react";
@@ -18,12 +14,16 @@ import {
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-/** "orbit" has no button: it is only borrowed while Option is held. */
-export type Tool = "move" | "hand" | "pen" | "orbit";
+/** "hand" and "orbit" have no buttons: they are borrowed while Space or Option is held. */
+export type Tool = "move" | "pen" | "hand" | "orbit";
 
-const TOOLS: { id: Exclude<Tool, "orbit">; label: string; key: string; icon: IconSvgElement }[] = [
+const TOOLS: {
+	id: Exclude<Tool, "hand" | "orbit">;
+	label: string;
+	key: string;
+	icon: IconSvgElement;
+}[] = [
 	{ id: "move", label: "Move", key: "V", icon: Cursor02Icon },
-	{ id: "hand", label: "Hand", key: "H", icon: HandIcon },
 	{ id: "pen", label: "Pen", key: "P", icon: PenTool03Icon },
 ];
 

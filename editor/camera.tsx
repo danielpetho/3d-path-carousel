@@ -10,19 +10,19 @@ export const PRESENTATION_CAMERA: [number, number, number] = [0, 3, 16];
 export const EDITOR_CAMERA: [number, number, number] = [22, 15, 24];
 export const EDITOR_TARGET: [number, number, number] = [6, 3, 5];
 
-// Left button per tool: Move leaves it to box selection, Hand pans, Pen leaves it
-// to the pen, and Orbit (borrowed while Option is held) orbits. Right-drag orbits
-// in Move and Pen (Shift pans).
+// The same keys and buttons move the camera in every tool: right-drag orbits,
+// middle-drag pans, scroll zooms. The left button belongs to the tool (box select
+// or pen) unless Space (hand: pan) or Option (orbit) is held.
 const MOUSE_BUTTONS = {
-	move: { LEFT: -1 as MOUSE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE },
-	hand: { LEFT: MOUSE.PAN, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE },
-	pen: { LEFT: -1 as MOUSE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE },
-	orbit: { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN },
+	move: { LEFT: -1 as MOUSE, MIDDLE: MOUSE.PAN, RIGHT: MOUSE.ROTATE },
+	pen: { LEFT: -1 as MOUSE, MIDDLE: MOUSE.PAN, RIGHT: MOUSE.ROTATE },
+	hand: { LEFT: MOUSE.PAN, MIDDLE: MOUSE.PAN, RIGHT: MOUSE.ROTATE },
+	orbit: { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.PAN, RIGHT: MOUSE.ROTATE },
 };
 const TOUCHES = {
 	move: { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN },
-	hand: { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_ROTATE },
 	pen: { ONE: -1 as TOUCH, TWO: TOUCH.DOLLY_PAN },
+	hand: { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_PAN },
 	orbit: { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN },
 };
 

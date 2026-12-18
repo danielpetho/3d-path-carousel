@@ -13,7 +13,9 @@ import {
 } from "react";
 import { CopyButton, icons } from "@/components/copy-button";
 import { IntroPanel } from "@/components/intro-panel";
+import { SettingsPopover } from "@/components/settings-popover";
 import { ShortcutsDialog } from "@/components/shortcuts-dialog";
+import { Button } from "@/components/ui/button";
 import {
 	type Tool,
 	Toolbar,
@@ -261,6 +263,7 @@ export function EditorApp({
 		setTool("move");
 	};
 	const [shortcutsOpen, setShortcutsOpen] = useState(false);
+	const [devPanel, setDevPanel] = useState(false);
 	const openShortcuts = () => setShortcutsOpen(true);
 	const remove = () => {
 		if (!selection) return;
@@ -447,6 +450,10 @@ export function EditorApp({
 				!event.altKey
 			) {
 				event.preventDefault();
+				if (event.shiftKey) {
+					if (debug) setDevPanel((open) => !open);
+					return;
+				}
 				event.stopPropagation();
 				dial.setValue("debug", !debug);
 				return;
@@ -482,15 +489,11 @@ export function EditorApp({
 				!event.metaKey &&
 				!event.ctrlKey &&
 				!event.altKey &&
-				["v", "h", "p"].includes(event.key.toLowerCase())
+				["v", "p"].includes(event.key.toLowerCase())
 			) {
 				event.preventDefault();
 				held.current = null;
-				setTool(
-					({ v: "move", h: "hand", p: "pen" } as const)[
-						event.key.toLowerCase() as "v" | "h" | "p"
-					],
-				);
+				setTool(event.key.toLowerCase() === "p" ? "pen" : "move");
 			} else if (
 				event.key.toLowerCase() === "r" &&
 				!event.metaKey &&
@@ -581,8 +584,9 @@ export function EditorApp({
 					}
 				}}
 			/>
-			{debug && (
-				<DialRoot position="top-right" defaultOpen={false} productionEnabled />
+			{/* The full tuning panel, for the author only: Shift+D in the editor. */}
+			{debug && devPanel && (
+				<DialRoot position="bottom-right" defaultOpen productionEnabled />
 			)}
 			<div
 				data-hand={
@@ -663,7 +667,7 @@ export function EditorApp({
 				className="absolute bottom-3 left-1/2 z-[3] -translate-x-1/2 font-[family-name:var(--font-funnel)] transition-[opacity,visibility] duration-200 data-[active=false]:invisible data-[active=false]:opacity-0 motion-reduce:transition-none sm:bottom-5"
 			>
 				<Toolbar
-					tool={tool === "orbit" ? (held.current?.from ?? "move") : tool}
+					tool={held.current?.from ?? tool}
 					onChange={setTool}
 					active={debug}
 				>
@@ -683,6 +687,20 @@ export function EditorApp({
 						onCopy={copyPrompt}
 					/>
 					<ToolbarDivider />
+					<SettingsPopover
+						values={{
+							count: dial.values.count,
+							size: dial.values.size,
+							speed: dial.values.speed,
+							loop: dial.values.loop,
+							snap: dial.values.snap,
+						}}
+						onChange={(key, value) => {
+							// Closing or opening the path is undoable, like the pen's close.
+							if (key === "loop") remember();
+							dial.setValue(key, value);
+						}}
+					/>
 					<ToolbarButton tooltip="Reset view" shortcut="R" onClick={resetView}>
 						{icons.reset}
 					</ToolbarButton>
@@ -694,16 +712,19 @@ export function EditorApp({
 					>
 						{icons.shortcuts}
 					</ToolbarButton>
-					<ToolbarButton
-						tooltip="Preview"
-						shortcut="D"
-						onClick={() => dial.setValue("debug", false)}
-					>
-						{icons.preview}
-						<span className="hidden sm:inline">Preview</span>
-					</ToolbarButton>
 				</Toolbar>
 			</footer>
+			{/* Leaves the editor; top-right, as the camera preview holds the top-left. */}
+			<Button
+				size="pill"
+				data-active={debug}
+				inert={!debug}
+				aria-keyshortcuts="d"
+				onClick={() => dial.setValue("debug", false)}
+				className="absolute top-3 right-3 z-[3] border-black bg-black px-4 font-[family-name:var(--font-funnel)] text-white transition-[opacity,visibility,background-color] duration-200 hover:bg-neutral-800 data-[active=false]:invisible data-[active=false]:opacity-0 motion-reduce:transition-none sm:top-5 sm:right-5"
+			>
+				Done
+			</Button>
 			<ShortcutsDialog
 				open={shortcutsOpen}
 				onOpenChange={setShortcutsOpen}

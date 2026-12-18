@@ -9,12 +9,11 @@ import {
 } from "react";
 import {
 	BubbleChatIcon,
-	CenterFocusIcon,
 	HelpCircleIcon,
+	Home01Icon,
 	PencilEdit02Icon,
 	Share03Icon,
 	Tick02Icon,
-	ViewIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { TextMorph } from "torph/react";
@@ -37,9 +36,8 @@ export const icons = {
 	export: icon(Share03Icon),
 	prompt: icon(BubbleChatIcon),
 	edit: icon(PencilEdit02Icon),
-	preview: icon(ViewIcon),
 	shortcuts: icon(HelpCircleIcon, "size-4.5"),
-	reset: icon(CenterFocusIcon, "size-4.5"),
+	reset: icon(Home01Icon, "size-4.5"),
 	check: icon(Tick02Icon),
 };
 
