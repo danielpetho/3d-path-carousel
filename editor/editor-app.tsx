@@ -758,7 +758,7 @@ export function EditorApp({
 					if (event.button === 0) setGrabbing(true);
 				}}
 				className="h-dvh w-full touch-none data-[hand=grab]:cursor-grab data-[hand=grabbing]:cursor-grabbing"
-				aria-label="3D path carousel. Press D to edit the path."
+				aria-label="3D path marquee. Press D to edit the path."
 			>
 				{restored && (
 					<Canvas
