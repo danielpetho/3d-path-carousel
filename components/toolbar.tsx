@@ -77,7 +77,7 @@ export function ToolbarButton({
 			<TooltipTrigger render={button} />
 			<TooltipContent
 				sideOffset={10}
-				className="font-[family-name:var(--font-funnel)]"
+				className="font-[family-name:var(--font-ui)]"
 			>
 				{tooltip}
 				{shortcut && <Kbd>{shortcut}</Kbd>}

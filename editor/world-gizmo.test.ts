@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-	CylinderGeometry,
 	Group,
 	Mesh,
 	PerspectiveCamera,
@@ -28,13 +27,7 @@ describe("world-axis gizmo", () => {
 			scene.updateMatrixWorld(true);
 			const arrows: Mesh[] = [];
 			controls.getHelper().traverse((node) => {
-				if (
-					node instanceof Mesh &&
-					node.geometry instanceof CylinderGeometry &&
-					node.geometry.parameters.radiusTop === 0 &&
-					["X", "Y", "Z"].includes(node.name)
-				)
-					arrows.push(node);
+				if (node instanceof Mesh && node.userData.arrowHead) arrows.push(node);
 			});
 			expect(arrows).toHaveLength(3);
 			for (const arrow of arrows) {

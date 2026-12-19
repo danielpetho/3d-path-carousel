@@ -59,7 +59,7 @@ export function ShortcutsPanel() {
 		if (/Mac|iPhone|iPad/.test(navigator.userAgent)) setMod("⌘");
 	}, []);
 	return (
-		<div className="flex flex-col gap-4 font-[family-name:var(--font-funnel)] text-[#f4f4f4]">
+		<div className="flex flex-col gap-4 font-[family-name:var(--font-ui)] text-[#f4f4f4]">
 			{groups(mod).map((group) => (
 				<section key={group.title} className="flex flex-col gap-2">
 					<h3 className="px-1 text-xs text-[#696969]">{group.title}</h3>

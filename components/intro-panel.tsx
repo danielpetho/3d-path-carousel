@@ -12,9 +12,8 @@ const line = (i: number) => ({ "--i": i }) as CSSProperties;
 
 // The landing uses three colors on white: ink #2c2b2b, muted #8c8b8b and
 // light #ebebeb. Hovers lighten the fill instead of adding shades.
-// Text-only actions sized like the editor toolbar's buttons: 32px tall,
-// 8px corners, one shared width. Prompt is ink, Edit light.
-const BASE = "h-8 min-w-28 justify-center rounded-[8px] px-3 text-sm font-medium duration-200 ease-out";
+// Text-only actions: 40px tall, 10px corners, one shared width. Prompt is ink, Edit light.
+const BASE = "h-10 min-w-32 justify-center rounded-[10px] px-4 text-[15px] font-[450] duration-200 ease-out";
 const DARK = `${BASE} border-transparent bg-[#2c2b2b] text-white transition-[background-color,scale] hover:bg-[#2c2b2b]/92`;
 const LIGHT = `${BASE} border-transparent bg-[#ebebeb] text-[#2c2b2b] transition-[background-color,scale] hover:bg-[#ebebeb]/60`;
 
@@ -41,22 +40,22 @@ export function IntroPanel({
 			data-intro={started ? "started" : "waiting"}
 			data-hidden={hidden}
 			inert={hidden}
-			className="pointer-events-none absolute inset-x-6 top-[28%] z-[2] flex flex-col -translate-y-1/2 items-center text-center font-[family-name:var(--font-funnel)] transition-[opacity,visibility] duration-200 data-[hidden=true]:invisible data-[hidden=true]:opacity-0 motion-reduce:transition-none"
+			className="pointer-events-none absolute inset-x-6 top-[28%] z-[2] flex flex-col -translate-y-1/2 items-center text-center font-[family-name:var(--font-ui)] transition-[opacity,visibility] duration-200 data-[hidden=true]:invisible data-[hidden=true]:opacity-0 motion-reduce:transition-none"
 		>
 			<h1
-				className="path-intro text-xl font-normal tracking-tight text-[#2c2b2b] min-[761px]:text-2xl"
+				className="path-intro text-2xl font-normal tracking-tight text-[#2c2b2b] min-[761px]:text-3xl"
 				style={line(0)}
 			>
 				3D Path Carousel
 			</h1>
 			<p
-				className="path-intro mt-2 max-w-[25rem] text-base leading-[1.2] text-balance text-[#8c8b8b]"
+				className="path-intro mt-3 max-w-[29rem] text-lg leading-[1.25] text-balance text-[#8c8b8b]"
 				style={line(1)}
 			>
 				Draw a path in 3D and the cards follow it. Then copy a prompt, and your
 				coding agent sets it up in your project.
 			</p>
-			<div className="mt-6 flex flex-wrap justify-center gap-2 *:pointer-events-auto">
+			<div className="mt-7 flex flex-wrap justify-center gap-2.5 *:pointer-events-auto">
 				<CopyButton
 					variant="default"
 					className={`path-intro ${DARK}`}
@@ -86,7 +85,7 @@ export function IntroPanel({
 				className="pointer-events-none absolute inset-x-0 bottom-4 z-[2] flex justify-center transition-[opacity,visibility] duration-200 data-[hidden=true]:invisible data-[hidden=true]:opacity-0 motion-reduce:transition-none sm:bottom-5"
 			>
 				<div
-					className="path-intro pointer-events-auto flex items-center gap-3 font-[family-name:var(--font-funnel)] text-[13px] text-[#2c2b2b]"
+					className="path-intro pointer-events-auto flex items-center gap-3 font-[family-name:var(--font-ui)] text-sm text-[#2c2b2b]"
 					style={line(4)}
 				>
 					<a

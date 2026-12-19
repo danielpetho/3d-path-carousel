@@ -186,7 +186,7 @@ export function SettingsPanel({
 	onChange: SettingChange;
 }) {
 	return (
-		<div className="flex flex-col gap-4 font-[family-name:var(--font-funnel)] text-sm text-[#f4f4f4]">
+		<div className="flex flex-col gap-4 font-[family-name:var(--font-ui)] text-sm text-[#f4f4f4]">
 			{SECTIONS.map((section) => (
 				<section key={section.title} className="flex flex-col gap-2">
 					{section.title !== "Carousel" && (

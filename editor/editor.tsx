@@ -46,7 +46,17 @@ export function PathEditor({
 	loop,
 }: Props) {
 	const target = useRef<Group>(null!);
-	const { camera, controls } = useThree();
+	const { camera, controls, gl } = useThree();
+	// The point under the pointer, as "index:part".
+	const [hovered, setHovered] = useState<string | null>(null);
+	const grabbable = tool !== "hand" && tool !== "orbit";
+	useEffect(() => {
+		const canvas = gl.domElement;
+		canvas.style.cursor = hovered && grabbable ? "pointer" : "";
+		return () => {
+			canvas.style.cursor = "";
+		};
+	}, [gl, hovered, grabbable]);
 	const orbit = controls as unknown as { enabled: boolean } | null;
 	const [dragging, setDragging] = useState(false);
 	const drag = useRef<{
@@ -132,10 +142,24 @@ export function PathEditor({
 					/>
 					{(["anchor", "incoming", "outgoing"] as const)
 						.filter((part) => shown(index, part))
-						.map((part) => (
+						.map((part) => {
+							const key = `${index}:${part}`;
+							const isSelected = selections.some(
+								(s) => s.index === index && s.part === part,
+							);
+							const isHovered = hovered === key && grabbable;
+							return (
 							<Billboard key={part} position={p[part]}>
+								{/* An invisible, larger hit area so points are easy to grab. */}
 								<mesh
 									renderOrder={1000}
+									onPointerOver={(event) => {
+										event.stopPropagation();
+										setHovered(key);
+									}}
+									onPointerOut={() =>
+										setHovered((current) => (current === key ? null : current))
+									}
 									onPointerDown={(event) => {
 										// The borrowed hand and orbit tools move the camera even over points.
 										if (event.button !== 0 || tool === "hand" || tool === "orbit")
@@ -208,55 +232,61 @@ export function PathEditor({
 									onPointerUp={finishDrag}
 									onPointerCancel={finishDrag}
 								>
-									{part === "anchor" ? (
-										<circleGeometry args={[0.105, 32]} />
-									) : (
-										<planeGeometry args={[0.16, 0.16]} />
-									)}
+									<circleGeometry args={[part === "anchor" ? 0.45 : 0.36, 24]} />
 									<meshBasicMaterial
-										color={
-											selections.some(
-												(s) => s.index === index && s.part === part,
-											)
-												? "#ffffff"
-												: "#0d99ff"
-										}
+										colorWrite={false}
 										depthTest={false}
 										depthWrite={false}
-										toneMapped={false}
 										transparent
-										opacity={1}
-										fog={false}
+										opacity={0}
 									/>
-									<mesh
-										position={[0, 0, 0.001]}
-										renderOrder={1001}
-										raycast={() => {}}
-									>
-										{part === "anchor" ? (
-											<circleGeometry args={[0.075, 32]} />
-										) : (
-											<planeGeometry args={[0.108, 0.108]} />
-										)}
-										<meshBasicMaterial
-											color={
-												selections.some(
-													(s) => s.index === index && s.part === part,
-												)
-													? "#0d99ff"
-													: "#ffffff"
-											}
-											depthTest={false}
-											depthWrite={false}
-											toneMapped={false}
-											transparent
-											opacity={1}
-											fog={false}
-										/>
-									</mesh>
+									{/* Hover grows the point a little and tints its white center. */}
+									<group scale={isHovered ? 1.2 : 1}>
+										<mesh renderOrder={1001} raycast={() => {}}>
+											{part === "anchor" ? (
+												<circleGeometry args={[0.105, 32]} />
+											) : (
+												<planeGeometry args={[0.16, 0.16]} />
+											)}
+											<meshBasicMaterial
+												color={isSelected ? "#ffffff" : "#0d99ff"}
+												depthTest={false}
+												depthWrite={false}
+												toneMapped={false}
+												transparent
+												fog={false}
+											/>
+										</mesh>
+										<mesh
+											position={[0, 0, 0.001]}
+											renderOrder={1002}
+											raycast={() => {}}
+										>
+											{part === "anchor" ? (
+												<circleGeometry args={[0.075, 32]} />
+											) : (
+												<planeGeometry args={[0.108, 0.108]} />
+											)}
+											<meshBasicMaterial
+												color={
+													isSelected
+														? "#0d99ff"
+														: isHovered
+															? "#b8e0ff"
+															: "#ffffff"
+												}
+												depthTest={false}
+												depthWrite={false}
+												toneMapped={false}
+												transparent
+												fog={false}
+											/>
+										</mesh>
+									</group>
 								</mesh>
 							</Billboard>
-						))}
+							);
+						})}
 				</group>
 			))}
 			{tool === "move" && selected && selection && (

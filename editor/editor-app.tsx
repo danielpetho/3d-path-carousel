@@ -821,7 +821,7 @@ export function EditorApp({
 			<footer
 				data-active={debug}
 				inert={!debug}
-				className="absolute bottom-3 left-1/2 z-[3] -translate-x-1/2 font-[family-name:var(--font-funnel)] transition-[opacity,visibility,translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=false]:invisible data-[active=false]:translate-y-3 data-[active=false]:opacity-0 data-[active=false]:duration-200 data-[active=true]:delay-100 motion-reduce:transition-none sm:bottom-5"
+				className="absolute bottom-3 left-1/2 z-[3] -translate-x-1/2 font-[family-name:var(--font-ui)] transition-[opacity,visibility,translate] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[active=false]:invisible data-[active=false]:translate-y-3 data-[active=false]:opacity-0 data-[active=false]:duration-200 data-[active=true]:delay-100 motion-reduce:transition-none sm:bottom-5"
 			>
 				<EditorToolbar
 					tool={held.current?.from ?? tool}
