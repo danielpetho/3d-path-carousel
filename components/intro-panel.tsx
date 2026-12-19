@@ -1,8 +1,6 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { CopyButton } from "./copy-button";
 import { Button } from "@/components/ui/button";
 import { AUTHOR_URL, GITHUB_URL } from "@/lib/site";
@@ -51,11 +49,12 @@ export function IntroPanel({
 				Path Marquee
 			</h1>
 			<p
-				className="path-intro mt-2 max-w-[20rem] text-[15px] min-[761px]:mt-3 min-[761px]:text-base leading-[1.4] text-balance text-[#8c8b8b]"
+				className="path-intro mt-2 max-w-[22rem] text-[15px] min-[761px]:max-w-[26rem] min-[761px]:mt-3 min-[761px]:text-base leading-[1.4] text-balance text-[#8c8b8b]"
 				style={line(1)}
 			>
-				Shape and tune the marquee here, then let your agent set it up in your
-				project.
+				A marquee of images that travel along a 3D path. Edit the path here and
+				copy the prompt for your agent, or add it to your project and edit it
+				there.
 			</p>
 			<div className="mt-5 min-[761px]:mt-6 flex flex-wrap justify-center gap-1 *:pointer-events-auto">
 				<CopyButton
@@ -94,15 +93,9 @@ export function IntroPanel({
 						href={GITHUB_URL}
 						target="_blank"
 						rel="noreferrer"
-						className="inline-flex items-center gap-0.5 underline-offset-4 outline-none transition-colors hover:text-[#8c8b8b] focus-visible:underline"
+						className="underline-offset-4 outline-none transition-colors hover:text-[#8c8b8b] focus-visible:underline"
 					>
 						GitHub
-						<HugeiconsIcon
-							icon={ArrowUpRight01Icon}
-							className="size-3.5"
-							strokeWidth={2}
-							aria-hidden
-						/>
 					</a>
 					<span className="text-[#8c8b8b]">
 						Built by{" "}
