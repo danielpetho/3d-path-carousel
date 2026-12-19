@@ -645,11 +645,12 @@ function Shortcuts() {
 	);
 }
 
+// Icons from the free Hugeicons set (MIT), inlined so the editor needs no icon package.
 const svg = (children: ReactNode, style?: CSSProperties) => (
 	<svg
 		viewBox="0 0 24 24"
-		width="18"
-		height="18"
+		width={style?.width ?? 18}
+		height={style?.height ?? 18}
 		fill="none"
 		stroke="currentColor"
 		strokeWidth="1.8"
@@ -661,65 +662,76 @@ const svg = (children: ReactNode, style?: CSSProperties) => (
 		{children}
 	</svg>
 );
+const SMALL: CSSProperties = { width: 16, height: 16 };
+// Reset turns counterclockwise.
+const MIRROR: CSSProperties = { transform: "scaleX(-1)" };
 
 const icons = {
-	move: svg(<path d="M5 3.5 19 10l-6.2 1.9L10.5 18z" />),
+	move: svg(<path d="M9.80282 4.62973L15.8364 6.99069C19.3164 8.35243 21.0564 9.03329 20.9987 10.1133C20.941 11.1934 19.1251 11.6886 15.4933 12.6791C14.412 12.974 13.8713 13.1215 13.4964 13.4963C13.1215 13.8712 12.9741 14.4119 12.6791 15.4933C11.6887 19.125 11.1934 20.9409 10.1134 20.9986C9.03335 21.0563 8.35249 19.3163 6.99075 15.8363L4.62979 9.80276C3.20411 6.15934 2.49127 4.33764 3.41448 3.41442C4.3377 2.49121 6.15941 3.20405 9.80282 4.62973Z" />),
 	pen: svg(
 		<>
-			<path d="M12 3 5.5 9.5 4 20l10.5-1.5L21 12z" />
-			<path d="m4 20 6-6" />
-			<circle cx="11.5" cy="12.5" r="1.5" />
+			<path d="M9.5 14.5L2.5 21.5" />
+			<path d="M10.5 14.5C10.5 15.0523 10.0523 15.5 9.5 15.5C8.94772 15.5 8.5 15.0523 8.5 14.5C8.5 13.9477 8.94772 13.5 9.5 13.5C10.0523 13.5 10.5 13.9477 10.5 14.5Z" />
+			<path d="M18.5 12L16.7377 16.0281C15.8875 17.9715 15.4623 18.9432 14.6623 19.5664C13.8622 20.1896 12.816 20.364 10.7236 20.7127L3 22C2.44772 22 2 21.5523 2 21L3.28727 13.2764C3.636 11.184 3.81036 10.1378 4.43358 9.33773C5.0568 8.53765 6.02849 8.11254 7.97187 7.26231L12 5.5" />
+			<path d="M18.3787 11.8787L12.1213 5.62132C11.7235 5.2235 11.5 4.68393 11.5 4.12132C11.5 2.94975 12.4497 2 13.6213 2C14.1839 2 14.7235 2.2235 15.1213 2.62132L21.3787 8.87868C21.7765 9.2765 22 9.81607 22 10.3787C22 11.5503 21.0503 12.5 19.8787 12.5C19.3161 12.5 18.7765 12.2765 18.3787 11.8787Z" />
 		</>,
 	),
 	grid: svg(
 		<>
-			<path d="M4 9h16M4 15h16M9 4v16M15 4v16" />
+			<path d="M13 3H11C7.22876 3 5.34315 3 4.17157 4.17157C3 5.34315 3 7.22876 3 11V13C3 16.7712 3 18.6569 4.17157 19.8284C5.34315 21 7.22876 21 11 21H13C16.7712 21 18.6569 21 19.8284 19.8284C21 18.6569 21 16.7712 21 13V11C21 7.22876 21 5.34315 19.8284 4.17157C18.6569 3 16.7712 3 13 3Z" />
+			<path d="M9 3V21" />
+			<path d="M15 3V21" />
+			<path d="M21.0001 9L3.00014 9" />
+			<path d="M21.0001 15L3.00014 15" />
 		</>,
 	),
 	cards: svg(
 		<>
-			<rect x="3" y="6" width="11" height="12" rx="1.5" />
-			<path d="M17 7.5v9M20.5 9v6" />
+			<circle cx="7.5" cy="7.5" r="1.5" />
+			<path d="M2.5 12C2.5 7.52166 2.5 5.28249 3.89124 3.89124C5.28249 2.5 7.52166 2.5 12 2.5C16.4783 2.5 18.7175 2.5 20.1088 3.89124C21.5 5.28249 21.5 7.52166 21.5 12C21.5 16.4783 21.5 18.7175 20.1088 20.1088C18.7175 21.5 16.4783 21.5 12 21.5C7.52166 21.5 5.28249 21.5 3.89124 20.1088C2.5 18.7175 2.5 16.4783 2.5 12Z" />
+			<path d="M5 21C9.37246 15.775 14.2741 8.88406 21.4975 13.5424" />
 		</>,
 	),
 	reset: svg(
 		<>
-			<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5" />
-			<path d="M3.5 3.5v5h5" />
-		</>,
+			<path d="M20.4879 15C19.2524 18.4956 15.9187 21 12 21C7.02943 21 3 16.9706 3 12C3 7.02943 7.02943 3 12 3C15.7292 3 18.9286 5.26806 20.2941 8.5" />
+			<path d="M15 9H18C19.4142 9 20.1213 9 20.5607 8.56066C21 8.12132 21 7.41421 21 6V3" />
+		</>, MIRROR,
 	),
 	help: svg(
 		<>
-			<circle cx="12" cy="12" r="9" />
-			<path d="M9.4 9.3a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.3-2.6 3.7" />
-			<path d="M12 17.2h.01" />
+			<circle cx="12" cy="12" r="10" />
+			<path d="M9.5 9.5C9.5 8.11929 10.6193 7 12 7C13.3807 7 14.5 8.11929 14.5 9.5C14.5 10.3569 14.0689 11.1131 13.4117 11.5636C12.7283 12.0319 12 12.6716 12 13.5" />
+			<path d="M12.125 16.75H12M12.25 16.75C12.25 16.8881 12.1381 17 12 17C11.8619 17 11.75 16.8881 11.75 16.75C11.75 16.6119 11.8619 16.5 12 16.5C12.1381 16.5 12.25 16.6119 12.25 16.75Z" />
 		</>,
 	),
 	copy: svg(
 		<>
-			<rect x="8.5" y="8.5" width="12" height="12" rx="2.5" />
-			<path d="M15.5 8.5V6A2.5 2.5 0 0 0 13 3.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5" />
-		</>,
+			<path d="M7.5 14.5C7.5 11.2002 7.5 9.55025 8.52513 8.52513C9.55025 7.5 11.2002 7.5 14.5 7.5C17.7998 7.5 19.4497 7.5 20.4749 8.52513C21.5 9.55025 21.5 11.2002 21.5 14.5C21.5 17.7998 21.5 19.4497 20.4749 20.4749C19.4497 21.5 17.7998 21.5 14.5 21.5C11.2002 21.5 9.55025 21.5 8.52513 20.4749C7.5 19.4497 7.5 17.7998 7.5 14.5Z" />
+			<path d="M7.5 16.5C6.10355 16.5 5.40533 16.5 4.84402 16.3036C3.83866 15.9518 3.0482 15.1613 2.69641 14.156C2.5 13.5947 2.5 12.8964 2.5 11.5V9.5C2.5 6.20017 2.5 4.55025 3.52513 3.52513C4.55025 2.5 6.20017 2.5 9.5 2.5H11.5C12.8964 2.5 13.5947 2.5 14.156 2.69641C15.1613 3.0482 15.9518 3.83866 16.3036 4.84402C16.5 5.40533 16.5 6.10355 16.5 7.5" />
+		</>, SMALL,
 	),
-	check: svg(<path d="m5 12.5 4.5 4.5L19 7.5" />),
+	check: svg(<path d="M5 14L8.5 17.5L19 6.5" />, SMALL),
 };
 
 // Plain CSS so the editor works with any styling setup. Prefixed to stay scoped.
 const CSS = `
 .pce-preview{position:absolute;top:16px;left:16px;z-index:2;width:clamp(200px,28vw,360px);height:clamp(130px,17.5vw,225px);min-width:160px;min-height:100px;resize:both;overflow:hidden;border-radius:12px;border:0.5px solid #d4d4d4;background:#fff}
-.pce-bar{position:absolute;bottom:16px;left:50%;z-index:3;transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;max-width:calc(100% - 24px);padding:4px;border-radius:14px;background:#0a0a0a;color:#f5f5f5;font:500 13px/1.2 ui-sans-serif,system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.pce-bar{position:absolute;bottom:16px;left:50%;z-index:3;transform:translateX(-50%);display:flex;flex-direction:column;gap:2px;max-width:calc(100% - 24px);padding:3px;border-radius:11px;background:#1c1c1c;color:#f4f4f4;font:400 14px/1.2 ui-sans-serif,system-ui,sans-serif;box-shadow:0 4px 16px -4px rgba(0,0,0,.3)}
 .pce-row{display:flex;align-items:center;gap:2px;overflow-x:auto}
-.pce-button{display:grid;place-items:center;flex:none;width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:rgba(255,255,255,.7);cursor:pointer;transition:background-color .15s,color .15s}
-.pce-button:hover{background:rgba(255,255,255,.08);color:#fff}
-.pce-button[aria-pressed=true]{background:rgba(255,255,255,.14);color:#fff}
-.pce-button:focus-visible,.pce-done:focus-visible{outline:2px solid rgba(255,255,255,.6);outline-offset:-2px}
-.pce-divider{flex:none;width:1px;height:20px;margin:0 4px;background:rgba(255,255,255,.12)}
-.pce-done{flex:none;height:36px;margin-left:4px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#0a0a0a;font:inherit;cursor:pointer}
-.pce-done:hover{background:#e5e5e5}
-.pce-help{margin:0;padding:6px 8px;max-height:min(360px,50vh);overflow:auto}
-.pce-help div{display:flex;justify-content:space-between;gap:24px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.pce-button{display:grid;place-items:center;flex:none;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#888;cursor:pointer;transition:background-color .15s,color .15s,scale .15s}
+.pce-button:hover{background:rgba(255,255,255,.06);color:#f4f4f4}
+.pce-button:active,.pce-button[aria-pressed=true]{background:#373636;color:#f4f4f4}
+.pce-button:active,.pce-done:active{scale:.96}
+.pce-button:focus-visible,.pce-done:focus-visible{outline:2px solid rgba(140,139,139,.5);outline-offset:-2px}
+.pce-divider{flex:none;width:1px;height:20px;margin:0 4px;background:rgba(255,255,255,.1)}
+.pce-done{flex:none;height:32px;margin-left:2px;padding:0 12px;border:0;border-radius:8px;background:#464343;color:#f4f4f4;font:inherit;cursor:pointer;transition:background-color .15s,scale .15s}
+.pce-done:hover{background:#524f4f}
+.pce-done:active{background:#5e5b5b}
+.pce-help{margin:0;padding:6px 9px;max-height:min(360px,50vh);overflow:auto;font-size:13px}
+.pce-help div{display:flex;justify-content:space-between;gap:24px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08)}
 .pce-help div:last-child{border-bottom:0}
-.pce-help dt{color:rgba(255,255,255,.7)}
-.pce-help dd{margin:0;color:#f5f5f5;white-space:nowrap}
-@media (prefers-reduced-motion: reduce){.pce-button{transition:none}}
+.pce-help dt{color:#888}
+.pce-help dd{margin:0;color:#d9d9d9;white-space:nowrap}
+@media (prefers-reduced-motion: reduce){.pce-button,.pce-done{transition:none}}
 `;
