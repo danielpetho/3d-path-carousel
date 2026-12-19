@@ -67,7 +67,7 @@ export function ShortcutsPanel() {
 						{group.rows.map((row) => (
 							<div
 								key={row.label}
-								className="flex min-h-9 items-center justify-between gap-4 border-b border-white/[0.06] py-1.5 pr-1 pl-1 text-[13px] font-medium last:border-b-0"
+								className="flex min-h-9 items-center justify-between gap-4 border-b border-white/[0.06] py-1.5 pr-1 pl-1 text-[13px] font-normal last:border-b-0"
 							>
 								<dt className="text-[#888]">{row.label}</dt>
 								<dd className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">

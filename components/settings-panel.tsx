@@ -136,10 +136,10 @@ function SettingSlider({
 						className="h-5 w-[3px] scale-x-25 rounded-full bg-[#f4f4f4] opacity-0 outline-none transition-[opacity,scale] duration-150 ease-out group-hover/slider:scale-x-100 group-hover/slider:opacity-50 group-data-dragging/slider:scale-x-100 group-data-dragging/slider:opacity-90 data-[crowded=true]:scale-y-75 data-[crowded=true]:opacity-10! group-data-disabled/slider:opacity-0!"
 					/>
 				</Slider.Track>
-				<Slider.Label className="pointer-events-none relative truncate pl-2.5 text-[13px] font-medium text-[#888]">
+				<Slider.Label className="pointer-events-none relative truncate pl-2.5 text-[13px] font-normal text-[#888]">
 					{label}
 				</Slider.Label>
-				<span className="pointer-events-none relative ml-auto shrink-0 pr-3 pl-2 font-[system-ui] text-xs font-medium text-[#888] tabular-nums transition-colors duration-150 group-hover/slider:text-[#f4f4f4] group-data-dragging/slider:text-[#f4f4f4]">
+				<span className="pointer-events-none relative ml-auto shrink-0 pr-3 pl-2 font-[system-ui] text-xs font-normal text-[#888] tabular-nums transition-colors duration-150 group-hover/slider:text-[#f4f4f4] group-data-dragging/slider:text-[#f4f4f4]">
 					{value.toFixed(digits)}
 					{unit}
 				</span>
@@ -163,7 +163,7 @@ function SettingToggle({
 			data-checked={checked}
 			className="group/toggle flex h-9 cursor-pointer items-center justify-between rounded-lg bg-[#2c2b2b] pr-2 pl-2.5 select-none transition-colors duration-150 hover:bg-[#333232] has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-white/50"
 		>
-			<span className="text-[13px] font-medium text-[#888] transition-colors duration-150 group-data-[checked=true]/toggle:text-[#f4f4f4]">
+			<span className="text-[13px] font-normal text-[#888] transition-colors duration-150 group-data-[checked=true]/toggle:text-[#f4f4f4]">
 				{label}
 			</span>
 			<Switch.Root

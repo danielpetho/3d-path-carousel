@@ -58,7 +58,8 @@ export function CopyButton({
 	...props
 }: Omit<ComponentProps<typeof Button>, "onClick" | "children"> & {
 	label: string;
-	icon: ReactNode;
+	/** Leave out for a text-only button. */
+	icon?: ReactNode;
 	/** Inside the editor toolbar: icon only, with the label as its tooltip. */
 	toolbar?: boolean;
 	onCopy: () => Promise<boolean>;
@@ -84,14 +85,31 @@ export function CopyButton({
 	const content = (
 		<>
 			{/* The toolbar's icons are all 18px; the pill buttons keep 16px beside their text. */}
-			<span
-				className={`grid place-items-center ${toolbar ? "[&_svg]:size-4" : ""}`}
-				aria-hidden="true"
-			>
-				<span className={swap(!copied)}>{icon}</span>
-				<span className={swap(copied)}>{icons.check}</span>
-			</span>
-			{!toolbar && morph}
+			{icon && (
+				<span
+					className={`grid place-items-center ${toolbar ? "[&_svg]:size-4" : ""}`}
+					aria-hidden="true"
+				>
+					<span className={swap(!copied)}>{icon}</span>
+					<span className={swap(copied)}>{icons.check}</span>
+				</span>
+			)}
+			{!toolbar &&
+				(icon ? (
+					morph
+				) : (
+					// Text only: the label swaps for a check and "Copied" in the same spot.
+					<span className="grid place-items-center">
+						<span className={swap(!copied)}>{label}</span>
+						<span
+							className={`inline-flex items-center gap-1.5 ${swap(copied)}`}
+							aria-hidden="true"
+						>
+							{icons.check}
+							Copied
+						</span>
+					</span>
+				))}
 			<span className="sr-only" aria-live="polite">
 				{copied ? `${label}: copied` : ""}
 			</span>
