@@ -3,6 +3,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The site font: Switzer, loaded from Fontshare in the root layout. */
+:root {
+  --font-ui: Switzer, ui-sans-serif, system-ui, sans-serif;
+}
+
 @theme inline {
   --font-calendas: Calendas Plus, sans-serif;
   --font-overused-grotesk: Overused Grotesk, sans-serif;

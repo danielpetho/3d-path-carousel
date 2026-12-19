@@ -13,10 +13,10 @@ const line = (i: number) => ({ "--i": i }) as CSSProperties;
 // The landing uses three colors on white: ink #2c2b2b, muted #8c8b8b and
 // light #ebebeb. Hovers lighten the fill instead of adding shades.
 // Text-only actions: 40px tall, 10px corners, Both share one width so the
-// stack reads as an even column; Prompt is ink, Edit a ghost that fills light gray on hover.
+// stack reads as an even column; Prompt is ink, Edit light gray.
 const BASE = "h-10 min-w-32 justify-center rounded-[10px] px-4 text-[15px] font-[450] duration-200 ease-out";
 const DARK = `${BASE} border-transparent bg-[#2c2b2b] text-white transition-[background-color,scale] hover:bg-[#2c2b2b]/92`;
-const GHOST = `${BASE} border-transparent bg-transparent text-[#2c2b2b] transition-[background-color,scale] hover:bg-[#ebebeb]`;
+const LIGHT = `${BASE} border-transparent bg-[#ebebeb] text-[#2c2b2b] transition-[background-color,scale] hover:bg-[#ebebeb]/60`;
 
 /**
  * Title and actions centered in the space under the carousel, which takes
@@ -37,17 +37,17 @@ export function IntroPanel({
 	return (
 		<>
 		<section
-			aria-label="3D Path Marquee"
+			aria-label="Path Marquee"
 			data-intro={started ? "started" : "waiting"}
 			data-hidden={hidden}
 			inert={hidden}
 			className="pointer-events-none absolute inset-x-6 top-[31%] z-[2] flex flex-col -translate-y-1/2 items-center text-center font-[family-name:var(--font-ui)] transition-[opacity,visibility] duration-200 data-[hidden=true]:invisible data-[hidden=true]:opacity-0 motion-reduce:transition-none"
 		>
 			<h1
-				className="path-intro text-[34px] leading-tight font-semibold tracking-tight text-[#2c2b2b] min-[761px]:text-[44px]"
+				className="path-intro text-[34px] leading-tight font-medium tracking-tight text-[#2c2b2b] min-[761px]:text-[44px]"
 				style={line(0)}
 			>
-				3D Path Marquee
+				Path Marquee
 			</h1>
 			<p
 				className="path-intro mt-3 max-w-[20rem] text-base leading-[1.4] text-balance text-[#8c8b8b]"
@@ -69,7 +69,7 @@ export function IntroPanel({
 					variant="default"
 					size="pill"
 					// No editor on phones.
-					className={`path-intro ${GHOST} ${NO_EDITOR_HIDDEN}`}
+					className={`path-intro ${LIGHT} ${NO_EDITOR_HIDDEN}`}
 					style={line(3)}
 					onClick={onEdit}
 					aria-keyshortcuts="d"
