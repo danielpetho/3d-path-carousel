@@ -1,5 +1,10 @@
 {
   "name": "3d-path-carousel",
+  "description": "Image cards that travel along a 3D path, with an editor and a shadcn registry.",
+  "author": "Daniel Petho (https://x.com/nonzeroexitcode)",
+  "homepage": "https://3d-path-marquee.danielpetho.com",
+  "repository": "github:danielpetho/3d-path-carousel",
+  "license": "MIT",
   "version": "0.1.0",
   "private": true,
   "scripts": {

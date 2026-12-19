@@ -1,14 +1,15 @@
 "use client";
 
 /**
- * 3D Path Carousel — https://3d-path-carousel.danielpetho.com
+ * Path Marquee — https://3d-path-marquee.danielpetho.com
+ * By Daniel Petho — https://x.com/nonzeroexitcode
  *
  * Image cards that travel along a 3D bezier path. Drag to move them along the
  * path (as seen from the camera), scroll to speed up or reverse, hover to lift.
  * Cards can be frosted glass panes with see-through edges, and fade into fog.
  *
  * Requires: three, @react-three/fiber, @react-three/drei.
- * Design a path at https://3d-path-carousel.danielpetho.com/editor and paste it in.
+ * Design a path at https://3d-path-marquee.danielpetho.com (press D) and paste it in.
  */
 
 import { useTexture } from "@react-three/drei";

@@ -2,6 +2,7 @@
 
 /**
  * <PathCarouselEditor>: the carousel plus a 3D path editor, for development.
+ * Path Marquee by Daniel Petho — https://x.com/nonzeroexitcode
  *
  * Press D to fly into the editor and D again to leave. Drag anchors and handles
  * (or box-select several and use the gizmo), draw with the pen, close the path

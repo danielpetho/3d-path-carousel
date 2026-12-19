@@ -1,5 +1,5 @@
 import { carouselSource, EDITOR_FILES, editorSource } from "@/lib/sources";
-import { SITE_URL } from "@/lib/site";
+import { AUTHOR_URL, SITE_URL } from "@/lib/site";
 
 /**
  * A shadcn registry, built from the same files the site serves, so
@@ -8,6 +8,7 @@ import { SITE_URL } from "@/lib/site";
  */
 
 const SCHEMA = "https://ui.shadcn.com/schema/registry-item.json";
+const AUTHOR = `Daniel Petho <${AUTHOR_URL}>`;
 
 export const REGISTRY_ITEMS = ["path-marquee", "path-marquee-editor"] as const;
 export type RegistryItemName = (typeof REGISTRY_ITEMS)[number];
@@ -28,6 +29,7 @@ export function registryItem(name: RegistryItemName) {
 			$schema: SCHEMA,
 			name,
 			type: "registry:block",
+			author: AUTHOR,
 			title: "Path Marquee",
 			description: "Image cards that travel along a 3D bezier path.",
 			dependencies: ["three", "@react-three/fiber", "@react-three/drei"],
@@ -39,6 +41,7 @@ export function registryItem(name: RegistryItemName) {
 		$schema: SCHEMA,
 		name,
 		type: "registry:block",
+		author: AUTHOR,
 		title: "Path Marquee editor",
 		description:
 			"A development-only 3D editor for the marquee's path. Installs the marquee too.",
