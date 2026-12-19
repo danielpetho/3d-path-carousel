@@ -4,7 +4,7 @@ import { AUTHOR_URL, GITHUB_URL, SITE_URL } from "@/lib/site";
 export const dynamic = "force-static";
 
 export function GET() {
-	const body = `# Path Marquee
+	const body = `# 3D Marquee
 
 > Image cards that travel along a 3D bezier path, with frosted glass edges, fog, drag along the path, scroll speed and a staggered intro. React Three Fiber.
 

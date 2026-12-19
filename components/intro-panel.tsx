@@ -36,7 +36,7 @@ export function IntroPanel({
 	return (
 		<>
 		<section
-			aria-label="Path Marquee"
+			aria-label="3D Marquee"
 			data-intro={started ? "started" : "waiting"}
 			data-hidden={hidden}
 			inert={hidden}
@@ -46,7 +46,7 @@ export function IntroPanel({
 				className="path-intro text-[28px] leading-tight font-medium tracking-tight text-[#2c2b2b] min-[761px]:text-[44px]"
 				style={line(0)}
 			>
-				Path Marquee
+				3D Marquee
 			</h1>
 			<p
 				className="path-intro mt-2 max-w-[22rem] text-[15px] min-[761px]:max-w-[26rem] min-[761px]:mt-3 min-[761px]:text-base leading-[1.4] text-balance text-[#8c8b8b]"

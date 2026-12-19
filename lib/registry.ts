@@ -30,7 +30,7 @@ export function registryItem(name: RegistryItemName) {
 			name,
 			type: "registry:block",
 			author: AUTHOR,
-			title: "Path Marquee",
+			title: "3D Marquee",
 			description: "Image cards that travel along a 3D bezier path.",
 			dependencies: ["three", "@react-three/fiber", "@react-three/drei"],
 			devDependencies: ["@types/three"],
@@ -42,7 +42,7 @@ export function registryItem(name: RegistryItemName) {
 		name,
 		type: "registry:block",
 		author: AUTHOR,
-		title: "Path Marquee editor",
+		title: "3D Marquee editor",
 		description:
 			"A development-only 3D editor for the marquee's path. Installs the marquee too.",
 		registryDependencies: [registryUrl("path-marquee")],

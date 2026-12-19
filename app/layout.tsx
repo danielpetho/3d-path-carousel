@@ -3,13 +3,13 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { AUTHOR_URL, GITHUB_URL, SITE_URL } from "@/lib/site";
 
-const title = "Path Marquee";
+const title = "3D Marquee";
 const description =
 	"A marquee of images that travel along a 3D path. Edit the path here and copy the prompt for your agent, or add it to your project with shadcn and edit it there.";
 const author = { name: "Daniel Petho", url: AUTHOR_URL };
 
-// The OG image comes from app/opengraph-image.* once it's added; Next fills in
-// og:image and twitter:image from that file on its own.
+// og:image and twitter:image come from app/opengraph-image.png and
+// app/twitter-image.png (made with scripts/og.mjs); Next adds the tags itself.
 export const metadata: Metadata = {
 	metadataBase: new URL(SITE_URL),
 	title: { default: title, template: `%s | ${title}` },

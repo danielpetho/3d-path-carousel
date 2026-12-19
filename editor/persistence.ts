@@ -74,7 +74,7 @@ export function decodeProject(json: string): {
 		value.points.length < 2 ||
 		value.points.length > 1000
 	)
-		throw new Error("This is not a valid Path Marquee project.");
+		throw new Error("This is not a valid 3D Marquee project.");
 	const settings = projectSettings(value.settings ?? {});
 	if (settings.loop && value.points.length < 3)
 		throw new Error("A loop needs at least three anchors.");

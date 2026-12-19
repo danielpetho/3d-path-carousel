@@ -1,5 +1,6 @@
 // Screenshots the OG image variants from the dev-only /og page.
-// Run `pnpm dev`, then `node scripts/og.mjs [out-dir] [--placeholder]`.
+// Run `pnpm dev`, then `node scripts/og.mjs [out-dir] [--placeholder]`, and copy
+// the one you want over app/opengraph-image.png and app/twitter-image.png.
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { createRequire } from "node:module";
@@ -17,10 +18,10 @@ const TITLE = "3D Marquee";
 
 /** name → /og query. zoom crops the path's ends out; y > 0 lowers the path. */
 const VARIANTS = {
-	// titleTop centers the title in the white space above the path (its top
-	// edge is at ~67% of the frame in the middle).
-	"3d-marquee-56": { zoom: 1.3, y: 0.1, title: TITLE, titleTop: 32.5, titleSize: 56 },
-	"3d-marquee-64": { zoom: 1.3, y: 0.1, title: TITLE, titleTop: 32.5, titleSize: 64 },
+	// The one in app/opengraph-image.png and app/twitter-image.png. titleTop
+	// centers the title in the white space above the path (its top edge is at
+	// ~67% of the frame in the middle).
+	"3d-marquee": { zoom: 1.3, y: 0.1, title: TITLE, titleTop: 32.5, titleSize: 56 },
 };
 
 // OG_VARIANTS='{"name":{...}}' replaces the list above, for trying framings.

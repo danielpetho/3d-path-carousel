@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Path Marquee — https://3d-path-marquee.danielpetho.com
+ * 3D Marquee — https://3d-path-marquee.danielpetho.com
  * By Daniel Petho — https://x.com/nonzeroexitcode
  *
  * Image cards that travel along a 3D bezier path. Drag to move them along the

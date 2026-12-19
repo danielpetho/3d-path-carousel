@@ -5,3 +5,6 @@ next-env.d.ts
 .env*
 .DS_Store
 .vercel
+
+# OG screenshots from scripts/og.mjs
+/og
