@@ -1,12 +1,17 @@
 Set up a 3D path carousel in this project: image cards that travel along a 3D bezier path, built with React Three Fiber. It works in any React app (Vite, Next.js, Remix and so on).
 
+This is usually an existing project, so fit in, don't take over:
+- First look at how the project is built: its framework, router, package manager, styling, and where components live. Follow those conventions, and add the carousel only where the user asked for it. If they didn't say where, add it as a new page or route, or a section on a page they name, and leave every other page, layout and global style alone.
+- Add only the carousel. Don't set a page or section background color, and don't add titles, taglines, captions, labels, hint text ("drag to explore", "press D…"), logos, headers or footers around it. The carousel sits on whatever background the page already has, and the user adds their own content.
+- If the project is empty, create the smallest app that can host it with the user's preferred framework (Vite + React if they have none), with a plain page that only holds the carousel.
+
 1. Get the component
 - Download {{SITE_URL}}/path-carousel.tsx (a plain-text file, for example with `curl -o path-carousel.tsx {{SITE_URL}}/path-carousel.tsx`) and save it as one file with the project's other components. It exports `<PathCarousel />` and is self-contained.
 - Install its dependencies with the project's package manager: `three`, `@react-three/fiber` and `@react-three/drei`, plus `@types/three` if the project uses TypeScript. In a JavaScript project, rename the file to `.jsx` and strip the types.
 - The file starts with a "use client" directive. Keep it: frameworks with React Server Components need it, and everything else ignores it.
 
 2. Set up the scene
-- Add a page or section where the carousel fills its parent, and give the parent a size (for example the full viewport height). `<PathCarousel />` creates its own canvas and camera.
+- Put the carousel in a plain container that only gives it a size (for example the full viewport height), with no background, padding or decoration. `<PathCarousel />` fills its parent and creates its own transparent canvas and camera. If fog is on, set its color to the page's existing background color; never change the page to match the fog.
 - Use the camera, path and settings given under "Your carousel" at the end of this prompt (if there is none, use the component's defaults and a gentle S-shaped path). Pass `path`, `loop` and `camera` as props, and spread the options as props.
 - For the cards, use simple solid colors, not photos or placeholder image services. `images` takes URLs, so make each color a tiny SVG data URL and pass the list; it repeats across the cards:
   ```ts
@@ -28,6 +33,7 @@ Set up a 3D path carousel in this project: image cards that travel along a 3D be
 
 5. Check it
 - Run the app, open the page, and confirm the cards follow the path, fade in from the far end, and respond to dragging, scrolling and the DialKit panel.
+- Confirm nothing else changed: the rest of the app looks and works as before, and the carousel's page has no added background color or text.
 - In development, press D, drag a point and watch the cards follow it in the preview, then press D to go back.
 
 If you cannot download the file, build the carousel from this spec instead, with the same props:

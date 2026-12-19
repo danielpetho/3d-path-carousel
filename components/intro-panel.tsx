@@ -14,7 +14,8 @@ const line = (i: number) => ({ "--i": i }) as CSSProperties;
 // light #ebebeb. Hovers lighten the fill instead of adding shades.
 // Text-only actions: 40px tall, 10px corners, Both share one width so the
 // stack reads as an even column; Prompt is ink, Edit light gray.
-const BASE = "h-10 min-w-32 justify-center rounded-[10px] px-4 text-[15px] font-[450] duration-200 ease-out";
+// A touch smaller on phones, where the marquee crowds the text.
+const BASE = "h-9 min-w-28 justify-center rounded-[9px] px-3.5 text-sm font-[450] duration-200 ease-out min-[761px]:h-10 min-[761px]:min-w-32 min-[761px]:rounded-[10px] min-[761px]:px-4 min-[761px]:text-[15px]";
 const DARK = `${BASE} border-transparent bg-[#2c2b2b] text-white transition-[background-color,scale] hover:bg-[#2c2b2b]/92`;
 const LIGHT = `${BASE} border-transparent bg-[#ebebeb] text-[#2c2b2b] transition-[background-color,scale] hover:bg-[#ebebeb]/60`;
 
@@ -41,22 +42,22 @@ export function IntroPanel({
 			data-intro={started ? "started" : "waiting"}
 			data-hidden={hidden}
 			inert={hidden}
-			className="pointer-events-none absolute inset-x-6 top-[31%] z-[2] flex flex-col -translate-y-1/2 items-center text-center font-[family-name:var(--font-ui)] transition-[opacity,visibility] duration-200 data-[hidden=true]:invisible data-[hidden=true]:opacity-0 motion-reduce:transition-none"
+			className="pointer-events-none absolute inset-x-6 top-[27%] z-[2] min-[761px]:top-[31%] flex flex-col -translate-y-1/2 items-center text-center font-[family-name:var(--font-ui)] transition-[opacity,visibility] duration-200 data-[hidden=true]:invisible data-[hidden=true]:opacity-0 motion-reduce:transition-none"
 		>
 			<h1
-				className="path-intro text-[34px] leading-tight font-medium tracking-tight text-[#2c2b2b] min-[761px]:text-[44px]"
+				className="path-intro text-[28px] leading-tight font-medium tracking-tight text-[#2c2b2b] min-[761px]:text-[44px]"
 				style={line(0)}
 			>
 				Path Marquee
 			</h1>
 			<p
-				className="path-intro mt-3 max-w-[20rem] text-base leading-[1.4] text-balance text-[#8c8b8b]"
+				className="path-intro mt-2 max-w-[20rem] text-[15px] min-[761px]:mt-3 min-[761px]:text-base leading-[1.4] text-balance text-[#8c8b8b]"
 				style={line(1)}
 			>
 				Shape and tune the marquee here, then let your agent set it up in your
 				project.
 			</p>
-			<div className="mt-6 flex flex-wrap justify-center gap-1 *:pointer-events-auto">
+			<div className="mt-5 min-[761px]:mt-6 flex flex-wrap justify-center gap-1 *:pointer-events-auto">
 				<CopyButton
 					variant="default"
 					className={`path-intro ${DARK}`}
